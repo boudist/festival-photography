@@ -20,6 +20,7 @@ jobs:
         run: node scripts/fetch-flickr.mjs
         env:
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          REPORT: "1"
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   deploy:

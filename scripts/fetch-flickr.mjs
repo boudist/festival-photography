@@ -82,3 +82,17 @@ await writeFile(new URL('site/data/pool.json', root), JSON.stringify(candidates.
 const yearCounts = Object.fromEntries(Object.entries(years).map(([y, l]) => [y, l.length]));
 await writeFile(new URL('site/data/index.json', root), JSON.stringify({ generated: new Date().toISOString(), user: 'dreadfuldan', total: sorted.length, years: yearCounts, months, sections }, null, 1));
 console.log(`Done: ${sorted.length} photos, ${Object.keys(years).length} years, ${sections.length} sections`);
+
+// Report: top tags and album titles (helps tune the festival filter)
+if (process.env.REPORT) {
+  const counts = {};
+  for (const p of publicPhotos) for (const t of (p.tags || '').split(' ').filter(Boolean)) counts[t] = (counts[t] || 0) + 1;
+  console.log('TOPTAGS ' + Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 500).map(([t, n]) => `${t}:${n}`).join(' '));
+  const sets = [];
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    const j = await call('flickr.photosets.getList', { user_id: USER, per_page: '500', page: String(page) });
+    pages = j.photosets.pages;
+    sets.push(...j.photosets.photoset);
+  }
+  for (const s of sets) console.log(`ALBUM ${s.id} | ${s.photos} | ${s.title._content}`);
+}
