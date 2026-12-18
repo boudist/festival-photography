@@ -1,0 +1,38 @@
+# How the site decides what's a festival photo
+
+Everything is driven by your **Flickr tags** (plus a few album names). Fix a tag on Flickr and the site follows at the next refresh (every Monday morning, or press *Run workflow* on GitHub's Actions tab).
+
+Tags match **from the start of the word**: `laneway` also catches `laneway2018` and `lanewayfestival2011`. Capitals and spaces don't matter.
+
+## A photo appears on the site if it has ANY of these
+
+1. **A festival tag**: `festival`, `musicfestival`, `homebake`, `vfestival`, `leedsfestival`, `greatescape`, `soundrelief`, `sxswmusic`, `goodvibrations`, `cometogether`, `summersoundsinthedomain`, `essentialfestival`, `liveearth`, `alltomorrowsparties`
+2. **A section tag** (it also goes into that section):
+   - Splendour in the Grass: `splendour`, `sitg`
+   - Laneway Festival: `laneway`
+   - Big Day Out: `bigdayout`, `bdo`
+   - Purple Sneakers: `purplesneakers`
+   - Crowds: `crowd`, `audience`, `punters`
+3. **It's in a festival album**: album title contains festival, Laneway, Big Day Out, BDO, Splendour, Homebake, SXSW Music, Great Escape, Good Vibrations, Sound Relief, Crowd, Come Together, All Tomorrow's, Days Like This, Summer Sounds or Live Earth
+
+## …unless it has one of these (always wins)
+
+`notfestival`, `biennale`, `sydneywritersfestival`, `graphicfestival`, `tropfest`, `rafw`, `fashionweek`, `australianfashionweek`, `sydneyfestival`, `sydfest`, `sxswinteractive`
+(and albums with Sydney Festival, Sydfest, Biennale, Interactive or Fashion Week in the title)
+
+## Your two magic tags
+
+- **`onfestivalsite`**: force a photo onto the site
+- **`notfestival`**: keep a photo off the site
+
+## Titles
+
+The site shows your Flickr title under each photo. Camera filenames (`IMG_1234`, `DSC_0001`, `Untitled`) are hidden automatically, so a photo with no real title just shows its date.
+
+## Camera details
+
+Camera, lens, focal length, aperture, shutter and ISO come from each photo's EXIF on Flickr. Fetching them is slow (one request per photo), so they fill in about 2,500 photos per refresh, newest first.
+
+## Changing the rules
+
+All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub (pencil icon) and commit.

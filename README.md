@@ -43,7 +43,7 @@ Click any photo for a full-screen white lightbox (arrow keys, Esc, "View on Flic
 - **To add a new section** (e.g. Falls, Golden Plains, Vivid): copy a block in `sections.json`, change `slug`, `name`, `tags`. Sections appear on the Festivals page automatically.
 - **To pick a section's cover photo:** add `"cover": "<flickr photo id>"` to that block.
 - **To hide a photo everywhere:** add its ID to `"exclude"`. Or simply make it private on Flickr.
-- **To keep non-festival work off the homepage** (weddings, corporate, studio): add those album IDs to `"exclude_albums_from_homepage"`. They still show under Archive.
+- **Festival filter:** see FILTER.md for exactly which tags and albums put a photo on the site.
 
 ## Files
 

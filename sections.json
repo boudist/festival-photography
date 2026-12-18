@@ -1,13 +1,18 @@
 {
   "user_id": "98354766@N00",
-  "_how": "The homepage draws from ALL public photos. Each section below collects photos by Flickr tag, album, or both. Add a section by copying one block. 'exclude' hides individual photo IDs everywhere.",
+  "_how": "See FILTER.md for the plain-English rules. Tags match from the start of the word: 'laneway' also matches 'laneway2018' and 'lanewayfestival2011'.",
+
+  "include_tags": ["festival", "musicfestival", "homebake", "vfestival", "vfest", "leedsfestival", "greatescape", "thegreatescape", "tge07", "soundrelief", "sxswmusic", "goodvibrations", "cometogether", "summersoundsinthedomain", "essentialfestival", "daysliketh", "atp", "alltomorrowsparties", "liveearth", "onfestivalsite"],
+  "include_album_keywords": ["festival", "laneway", "big day out", "bdo", "splendour", "homebake", "sxsw music", "great escape", "good vibrations", "sound relief", "crowd", "come together", "all tomorrow", "days like this", "summer sounds", "live earth"],
+  "exclude_tags": ["notfestival", "biennale", "sydneywritersfestival", "writersfestival", "graphicfestival", "tropfest", "rafw", "fashionweek", "australianfashionweek", "rosemountaustralianfashionweek", "bornfashionweek", "afw", "sydneyfestival", "sydfest", "sxswinteractive"],
+  "exclude_album_keywords": ["sydney festival", "sydfest", "biennale", "interactive", "fashion week"],
+
   "sections": [
-    { "slug": "splendour-in-the-grass", "name": "Splendour in the Grass", "tags": ["splendour", "splendourinthegrass"], "albums": ["72157594213517478"] },
-    { "slug": "laneway",               "name": "Laneway Festival",       "tags": ["laneway", "lanewayfestival"],        "albums": ["72157600171796499"] },
-    { "slug": "big-day-out",           "name": "Big Day Out",            "tags": ["bigdayout", "bdo"],                  "albums": ["72157645118140985"] },
-    { "slug": "purple-sneakers",       "name": "Purple Sneakers",        "tags": ["purplesneakers"],                    "albums": [] },
-    { "slug": "crowds",                "name": "Crowds",                 "tags": ["crowd", "crowds", "audience"],       "albums": [] }
+    { "slug": "splendour-in-the-grass", "name": "Splendour in the Grass", "tags": ["splendour", "sitg"], "albums": [] },
+    { "slug": "laneway",               "name": "Laneway Festival",       "tags": ["laneway", "festivallaneway", "sydneylaneway", "adelaidelaneway", "perthlaneway", "2009lanewayfestival"], "albums": [] },
+    { "slug": "big-day-out",           "name": "Big Day Out",            "tags": ["bigdayout", "bdo"], "albums": [] },
+    { "slug": "purple-sneakers",       "name": "Purple Sneakers",        "tags": ["purplesneakers"], "albums": [] },
+    { "slug": "crowds",                "name": "Crowds",                 "tags": ["crowd", "audience", "punters"], "albums": [] }
   ],
-  "exclude_albums_from_homepage": [],
   "exclude": []
 }

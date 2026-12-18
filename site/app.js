@@ -1,5 +1,5 @@
 // Festival Photography: a tiny static app. All data lives in /data, refreshed weekly from Flickr.
-// Photo record: [id, server, secret, "YYYY-MM-DD"]
+// Photo record: [id, server, secret, "YYYY-MM-DD", title, sectionIndex]
 (() => {
   const FLICKR_USER = 'dreadfuldan';
   const BATCH = 30;
@@ -23,7 +23,7 @@
   }
   // Older uploads lack big sizes, so step down until one loads.
   function img(p, sizes, eager) {
-    const i = el('img', { alt: `Photograph, ${niceDate(p[3])}`, decoding: 'async', loading: eager ? 'eager' : 'lazy' });
+    const i = el('img', { alt: p[4] || `Photograph, ${niceDate(p[3])}`, decoding: 'async', loading: eager ? 'eager' : 'lazy' });
     let k = 0;
     i.addEventListener('error', () => { if (++k < sizes.length) i.src = url(p, sizes[k]); });
     i.addEventListener('load', () => i.classList.add('loaded'));
@@ -32,7 +32,10 @@
   }
   const BIG = ['b', 'c', 'z', ''], THUMB = ['z', 'n', ''];
 
-  function cells(list, caption = p => niceDate(p[3])) {
+  const sectionName = p => (p[5] >= 0 && index.sections[p[5]]) ? index.sections[p[5]].name : '';
+  // Caption: title (if any) on one line, date underneath
+  const caption = p => { const f = document.createDocumentFragment(); if (p[4]) f.append(el('span', { class: 'title' }, p[4])); f.append(el('span', {}, niceDate(p[3]))); return f; };
+  function cells(list) {
     const start = current.length;
     current = current.concat(list);
     return list.map((p, n) => el('div', { class: 'cell', onclick: () => openLb(start + n) },
@@ -55,7 +58,7 @@
     more.addEventListener('click', add);
     add();
     view.replaceChildren(
-      el('section', { class: 'hero' }, heroImg, el('div', { class: 'cap' }, niceDate(hero[3]))),
+      el('section', { class: 'hero' }, heroImg, el('div', { class: 'cap' }, caption(hero))),
       head('From the archive', el('a', { href: '#/', onclick: e => { e.preventDefault(); route(); } }, 'Shuffle')),
       grid, el('div', { class: 'more-wrap' }, more));
   }
@@ -132,11 +135,24 @@
   const lbFig = lb.querySelector('figure');
   function openLb(i) { lbIndex = i; showLb(); lb.hidden = false; document.body.style.overflow = 'hidden'; }
   function closeLb() { lb.hidden = true; document.body.style.overflow = ''; }
+  // Camera details load per year, only when someone opens the full-screen view
+  const exifLine = async p => {
+    const all = await getJSON(`data/exif/${p[3].slice(0, 4)}.json`).catch(() => ({}));
+    const [camera, lens, focal, f, shutter, iso] = (all[p[0]] || '').split('|');
+    return [camera, lens, focal, f && (f.startsWith('f/') ? f : `f/${f}`), shutter && `${shutter.replace(/ sec$/, '')}s`, iso && `ISO ${iso}`].filter(Boolean).join('  ·  ');
+  };
   function showLb() {
     const p = current[lbIndex];
+    const sec = sectionName(p);
+    const meta = el('div', { class: 'meta' });
     lbFig.replaceChildren(img(p, BIG, true), el('figcaption', { class: 'cap' },
-      el('a', { href: `#/y/${p[3].slice(0, 7)}` }, niceDate(p[3])), '  ·  ',
-      el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')));
+      p[4] ? el('div', { class: 'title' }, p[4]) : '',
+      el('div', {},
+        sec ? el('a', { href: `#/s/${index.sections[p[5]].slug}` }, sec) : '', sec ? '  ·  ' : '',
+        el('a', { href: `#/y/${p[3].slice(0, 7)}` }, niceDate(p[3])), '  ·  ',
+        el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')),
+      meta));
+    exifLine(p).then(t => { if (current[lbIndex] === p) meta.textContent = t; });
   }
   const step = d => { lbIndex = (lbIndex + d + current.length) % current.length; showLb(); };
   lb.querySelector('.lb-close').addEventListener('click', closeLb);

@@ -1,12 +1,16 @@
-// Pulls Daniel's public Flickr photos and writes the site's data files.
+// Pulls Daniel's public Flickr photos, keeps the festival ones, and writes the site's data files.
 // Run: FLICKR_API_KEY=xxxx node scripts/fetch-flickr.mjs   (Node 18+, no dependencies)
+// The filter rules live in sections.json and are explained in FILTER.md.
 //
 // Output (all in site/data/):
 //   index.json            totals, year + month counts, section list
-//   pool.json             random 2,000 photos for the homepage, re-drawn on every run
-//   years/YYYY.json       every photo taken that year, oldest first
+//   pool.json             random 2,000 festival photos for the homepage, re-drawn on every run
+//   years/YYYY.json       every festival photo taken that year, oldest first
 //   sections/<slug>.json  every photo in a section, oldest first
-// Each photo is [id, server, secret, "YYYY-MM-DD"]; the site builds image URLs from that.
+//   exif/YYYY.json        camera details by photo id, for the full-screen view
+// Each photo is [id, server, secret, "YYYY-MM-DD", title, sectionIndex]; sectionIndex is -1 when none.
+// Camera details are slow to fetch (one call per photo), so they're cached in cache/exif.json
+// and filled in a few thousand at a time on each run.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 
 const KEY = process.env.FLICKR_API_KEY;
@@ -15,84 +19,145 @@ const root = new URL('../', import.meta.url);
 const cfg = JSON.parse(await readFile(new URL('sections.json', root)));
 const USER = cfg.user_id;
 const POOL_SIZE = 2000;
-const exclude = new Set(cfg.exclude || []);
+const EXIF_PER_RUN = Number(process.env.EXIF_PER_RUN || 2500);
+const excludeIds = new Set(cfg.exclude || []);
 
 async function call(method, params, tries = 3) {
   const q = new URLSearchParams({ method, api_key: KEY, format: 'json', nojsoncallback: '1', ...params });
   try {
     const r = await fetch('https://api.flickr.com/services/rest/?' + q);
     const j = await r.json();
-    if (j.stat !== 'ok') throw new Error(`${method}: ${j.message}`);
+    if (j.stat !== 'ok') { const e = new Error(`${method}: ${j.message}`); e.flickr = j.code; throw e; }
     return j;
   } catch (e) {
+    if (e.flickr) throw e;                       // a real "no" from Flickr: don't retry
     if (tries > 1) { await new Promise(r => setTimeout(r, 3000)); return call(method, params, tries - 1); }
     throw e;
   }
 }
-// Walk every page of a paged Flickr call. `key` is 'photos' or 'photoset'.
-async function all(method, params, key) {
+async function pages(method, params, key) {
   const out = [];
-  for (let page = 1, pages = 1; page <= pages; page++) {
+  for (let page = 1, n = 1; page <= n; page++) {
     const j = await call(method, { ...params, extras: 'date_taken,media,tags', per_page: '500', page: String(page) });
-    pages = j[key].pages;
+    n = j[key].pages;
     out.push(...j[key].photo);
   }
-  return out.filter(p => p.media !== 'video' && !exclude.has(p.id) && p.datetaken && !p.datetaken.startsWith('0000'));
+  return out;
 }
-const rec = p => [p.id, String(p.server), p.secret, p.datetaken.slice(0, 10)];
-const byDate = (a, b) => a[3].localeCompare(b[3]) || a[0].localeCompare(b[0]);
 
-// 1. Everything public
-// (Tag matching happens here rather than via flickr.photos.search, which a non-commercial key can't use on public data.)
-const publicPhotos = await all('flickr.people.getPublicPhotos', { user_id: USER }, 'photos');
-const everything = new Map(publicPhotos.map(p => [p.id, rec(p)]));
-console.log(`All public photos: ${everything.size}`);
+// Tag matching: a rule tag matches any photo tag that starts with it.
+const norm = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+const tagsOf = p => (p.tags || '').split(' ').filter(Boolean);
+const hasTag = (p, rules) => rules.length > 0 && tagsOf(p).some(t => rules.some(r => t.startsWith(r)));
+const titleHit = (title, words) => words.some(w => title.toLowerCase().includes(w));
 
-// 2. Sections: union of tag matches and album contents
+// Camera filenames make poor titles, so hide them.
+const cleanTitle = t => {
+  t = (t || '').trim();
+  return /^(img|dsc|dscf|dscn|_mg|_dsc|p\d|untitled|photo|image)[\s_\-]*\d*/i.test(t) || /^[\d\s_\-.]+$/.test(t) ? '' : t.slice(0, 120);
+};
+
+// 1. Every public photo
+const all = (await pages('flickr.people.getPublicPhotos', { user_id: USER }, 'photos'))
+  .filter(p => p.media !== 'video' && p.datetaken && !p.datetaken.startsWith('0000') && !excludeIds.has(p.id));
+const byId = new Map(all.map(p => [p.id, p]));
+console.log(`All public photos: ${all.length}`);
+
+const includeTags = (cfg.include_tags || []).map(norm);
+const excludeTags = (cfg.exclude_tags || []).map(norm);
+
+// 2. Festival albums (by title keywords)
+const albumIds = new Set();
+const sets = [];
+for (let page = 1, n = 1; page <= n; page++) {
+  const j = await call('flickr.photosets.getList', { user_id: USER, per_page: '500', page: String(page) });
+  n = j.photosets.pages;
+  sets.push(...j.photosets.photoset);
+}
+const festivalAlbums = sets.filter(s => titleHit(s.title._content, cfg.include_album_keywords || []) && !titleHit(s.title._content, cfg.exclude_album_keywords || []));
+for (const s of festivalAlbums) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: s.id, user_id: USER }, 'photoset')) albumIds.add(p.id);
+console.log(`Festival albums: ${festivalAlbums.length} (${festivalAlbums.map(s => s.title._content).join('; ')})`);
+
+// 3. Sections
 const sections = [];
-await rm(new URL('site/data', root), { recursive: true, force: true });
-await mkdir(new URL('site/data/years', root), { recursive: true });
-await mkdir(new URL('site/data/sections', root), { recursive: true });
+const sectionOf = new Map();
 for (const s of cfg.sections) {
-  const found = new Map();
-  const want = new Set((s.tags || []).map(t => t.toLowerCase().replace(/[^a-z0-9]/g, '')));
-  for (const p of publicPhotos) if ((p.tags || '').split(' ').some(t => want.has(t))) found.set(p.id, rec(p));
-  for (const a of s.albums || []) for (const p of await all('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER, privacy_filter: '1' }, 'photoset')) found.set(p.id, rec(p));
-  const list = [...found.values()].sort(byDate);
-  if (!list.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
+  const rules = (s.tags || []).map(norm);
+  const ids = new Set(all.filter(p => hasTag(p, rules)).map(p => p.id));
+  for (const a of s.albums || []) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
+  const kept = [...ids].filter(id => !hasTag(byId.get(id), excludeTags));
+  if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
+  const idx = sections.length;
+  for (const id of kept) if (!sectionOf.has(id)) sectionOf.set(id, idx);
+  sections.push({ cfg: s, ids: kept });
+}
+
+// 4. The festival filter
+const keep = all.filter(p => !hasTag(p, excludeTags) && (hasTag(p, includeTags) || albumIds.has(p.id) || sectionOf.has(p.id)));
+const why = { tag: 0, album: 0, section: 0 };
+for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
+console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);
+
+const rec = p => [p.id, String(p.server), p.secret, p.datetaken.slice(0, 10), cleanTitle(p.title), sectionOf.has(p.id) ? sectionOf.get(p.id) : -1];
+const byDate = (a, b) => a[3].localeCompare(b[3]) || a[0].localeCompare(b[0]);
+const records = new Map(keep.map(p => [p.id, rec(p)]));
+
+// 5. Camera details (cached)
+const cacheUrl = new URL('cache/exif.json', root);
+let exif = {};
+try { exif = JSON.parse(await readFile(cacheUrl)); } catch {}
+const pick = (list, ...tags) => { for (const t of tags) { const e = list.find(x => x.tag === t); if (e) return (e.clean?._content || e.raw._content).trim(); } return ''; };
+const missing = keep.filter(p => !(p.id in exif)).sort((a, b) => b.datetaken.localeCompare(a.datetaken)).slice(0, EXIF_PER_RUN);
+let done = 0;
+for (const p of missing) {
+  try {
+    const j = await call('flickr.photos.getExif', { photo_id: p.id, secret: p.secret });
+    const list = j.photo.exif || [];
+    const camera = j.photo.camera || pick(list, 'Model');
+    const lens = pick(list, 'LensModel', 'Lens', 'LensInfo');
+    const focal = pick(list, 'FocalLength');
+    const fnum = pick(list, 'FNumber');
+    const shutter = pick(list, 'ExposureTime');
+    const iso = pick(list, 'ISO', 'ISOSpeed');
+    exif[p.id] = [camera, lens, focal, fnum, shutter, iso].join('|');
+  } catch (e) {
+    exif[p.id] = '';                                // hidden or missing: remember so we don't ask again
+  }
+  if (++done % 250 === 0) console.log(`Camera details: ${done}/${missing.length}`);
+  await new Promise(r => setTimeout(r, 1100));      // stay well under Flickr's 3,600 calls an hour
+}
+await mkdir(new URL('cache', root), { recursive: true });
+await writeFile(cacheUrl, JSON.stringify(exif));
+const stillMissing = keep.filter(p => !(p.id in exif)).length;
+console.log(`Camera details: fetched ${done} this run, ${stillMissing} still to fetch`);
+
+// 6. Write the site data
+await rm(new URL('site/data', root), { recursive: true, force: true });
+for (const d of ['years', 'sections', 'exif']) await mkdir(new URL(`site/data/${d}`, root), { recursive: true });
+
+const sectionMeta = [];
+for (const { cfg: s, ids } of sections) {
+  const list = ids.map(id => records.get(id)).filter(Boolean).sort(byDate);
   await writeFile(new URL(`site/data/sections/${s.slug}.json`, root), JSON.stringify(list));
-  const cover = (s.cover && found.get(s.cover)) || list[list.length >> 1];
-  sections.push({ slug: s.slug, name: s.name, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover });
+  const cover = (s.cover && records.get(s.cover)) || list[list.length >> 1];
+  sectionMeta.push({ slug: s.slug, name: s.name, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover });
   console.log(`${s.name}: ${list.length}`);
 }
 
-// 3. Browse by date
-const sorted = [...everything.values()].sort(byDate);
+const sorted = [...records.values()].sort(byDate);
 const years = {}, months = {};
 for (const p of sorted) { const y = p[3].slice(0, 4), m = p[3].slice(0, 7); (years[y] ||= []).push(p); months[m] = (months[m] || 0) + 1; }
-for (const [y, list] of Object.entries(years)) await writeFile(new URL(`site/data/years/${y}.json`, root), JSON.stringify(list));
+for (const [y, list] of Object.entries(years)) {
+  await writeFile(new URL(`site/data/years/${y}.json`, root), JSON.stringify(list));
+  const ex = {};
+  for (const p of list) if (exif[p[0]]) ex[p[0]] = exif[p[0]];
+  await writeFile(new URL(`site/data/exif/${y}.json`, root), JSON.stringify(ex));
+}
 
-// 4. Homepage pool: random sample of everything, minus any albums kept off the homepage
-const offHome = new Set();
-for (const a of cfg.exclude_albums_from_homepage || []) for (const p of await all('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) offHome.add(p.id);
-const candidates = sorted.filter(p => !offHome.has(p[0]));
-for (let i = candidates.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
-await writeFile(new URL('site/data/pool.json', root), JSON.stringify(candidates.slice(0, POOL_SIZE)));
+const pool = sorted.slice();
+for (let i = pool.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+await writeFile(new URL('site/data/pool.json', root), JSON.stringify(pool.slice(0, POOL_SIZE)));
 
 const yearCounts = Object.fromEntries(Object.entries(years).map(([y, l]) => [y, l.length]));
-await writeFile(new URL('site/data/index.json', root), JSON.stringify({ generated: new Date().toISOString(), user: 'dreadfuldan', total: sorted.length, years: yearCounts, months, sections }, null, 1));
-console.log(`Done: ${sorted.length} photos, ${Object.keys(years).length} years, ${sections.length} sections`);
-
-// Report: top tags and album titles (helps tune the festival filter)
-if (process.env.REPORT) {
-  const counts = {};
-  for (const p of publicPhotos) for (const t of (p.tags || '').split(' ').filter(Boolean)) counts[t] = (counts[t] || 0) + 1;
-  console.log('TOPTAGS ' + Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 500).map(([t, n]) => `${t}:${n}`).join(' '));
-  const sets = [];
-  for (let page = 1, pages = 1; page <= pages; page++) {
-    const j = await call('flickr.photosets.getList', { user_id: USER, per_page: '500', page: String(page) });
-    pages = j.photosets.pages;
-    sets.push(...j.photosets.photoset);
-  }
-  for (const s of sets) console.log(`ALBUM ${s.id} | ${s.photos} | ${s.title._content}`);
-}
+await writeFile(new URL('site/data/index.json', root), JSON.stringify({ generated: new Date().toISOString(), user: 'dreadfuldan', total: sorted.length, years: yearCounts, months, sections: sectionMeta }, null, 1));
+console.log(`Done: ${sorted.length} photos, ${Object.keys(years).length} years, ${sectionMeta.length} sections`);
