@@ -1,0 +1,55 @@
+# festival-photography.com
+
+A quiet, Noah Kalina-style archive site that pulls everything from Flickr (dreadfuldan).
+No database, no CMS, no server. You keep uploading and tagging on Flickr; the site refreshes itself weekly.
+
+## What's on the site
+
+| Page | What it shows | Where the photos come from |
+|---|---|---|
+| **Random** (home) | One big photo + a grid of 30, new random picks on every reload. "More" loads another 30. | A random 2,000 drawn from *all* your public photos, re-drawn every week |
+| **Festivals** | Cover tiles: Splendour, Laneway, Big Day Out, Purple Sneakers | Flickr tags and/or albums (see `sections.json`) |
+| **Crowds** | All crowd shots, grouped by year | Tags `crowd`, `crowds`, `audience` |
+| **Archive** | Every year with a count bar and month links. Year and month pages show the photos. | Date taken on every public photo |
+| **Info** | Short bio, link to danielboud.com | Edit text in `site/app.js` (`renderInfo`) |
+
+Click any photo for a full-screen white lightbox (arrow keys, Esc, "View on Flickr").
+
+## Cost
+
+| Item | Cost |
+|---|---|
+| Hosting: GitHub Pages | Free |
+| Weekly refresh: GitHub Actions | Free |
+| Images: served straight from Flickr | Free (needs your existing Flickr Pro, which you need for 23k photos anyway) |
+| Domain | Your existing renewal only |
+
+## Setup (about 1 hour, in 10-minute chunks)
+
+1. **Get a Flickr API key (10 min).** flickr.com/services/apps/create → *Apply for a non-commercial key*. Describe it as "personal portfolio site showing my own photos". Copy the **Key** (you don't need the Secret).
+2. **Make a GitHub repo (10 min).** Create a free account if needed. New repository → name `festival-photography` → **Public** (free Pages needs public; your API key stays hidden in Secrets). Upload everything in this folder, including the hidden `.github` folder.
+3. **Add the key (5 min).** Repo → Settings → Secrets and variables → Actions → New repository secret. Name `FLICKR_API_KEY`, value = your key.
+4. **Turn on Pages (5 min).** Settings → Pages → Source: **GitHub Actions**.
+5. **First run (10 min).** Actions tab → *Refresh photos from Flickr and deploy* → **Run workflow**. Wait for the green tick. Check the log shows sensible counts for each section.
+6. **Point the domain (10 min).** At your domain registrar, set:
+   - `A` records for `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - `CNAME` for `www`: `<your-github-username>.github.io`
+   Then Settings → Pages → Custom domain: `festival-photography.com` → tick **Enforce HTTPS** once it's offered (can take up to 24 hours).
+
+## Ongoing maintenance
+
+- **Nothing**, unless you want it. Every Monday ~5am Sydney the site re-pulls from Flickr.
+- **To add a photo to a section:** tag it on Flickr (e.g. `splendour`, `crowd`). It appears after the next weekly run (or click *Run workflow* to do it now).
+- **To add a new section** (e.g. Falls, Golden Plains, Vivid): copy a block in `sections.json`, change `slug`, `name`, `tags`. Sections appear on the Festivals page automatically.
+- **To pick a section's cover photo:** add `"cover": "<flickr photo id>"` to that block.
+- **To hide a photo everywhere:** add its ID to `"exclude"`. Or simply make it private on Flickr.
+- **To keep non-festival work off the homepage** (weddings, corporate, studio): add those album IDs to `"exclude_albums_from_homepage"`. They still show under Archive.
+
+## Files
+
+- `site/` — the website (plain HTML, CSS, JS; no build step)
+- `site/data/` — generated photo lists. The copy here is a small demo sample; the weekly job replaces it.
+- `sections.json` — your sections, tags and exclusions
+- `scripts/fetch-flickr.mjs` — the refresh script
+- `.github/workflows/refresh-and-deploy.yml` — the weekly schedule
+- `preview.html` — double-click to see the demo locally

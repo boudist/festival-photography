@@ -1,0 +1,13 @@
+{
+  "user_id": "98354766@N00",
+  "_how": "The homepage draws from ALL public photos. Each section below collects photos by Flickr tag, album, or both. Add a section by copying one block. 'exclude' hides individual photo IDs everywhere.",
+  "sections": [
+    { "slug": "splendour-in-the-grass", "name": "Splendour in the Grass", "tags": ["splendour", "splendourinthegrass"], "albums": ["72157594213517478"] },
+    { "slug": "laneway",               "name": "Laneway Festival",       "tags": ["laneway", "lanewayfestival"],        "albums": ["72157600171796499"] },
+    { "slug": "big-day-out",           "name": "Big Day Out",            "tags": ["bigdayout", "bdo"],                  "albums": ["72157645118140985"] },
+    { "slug": "purple-sneakers",       "name": "Purple Sneakers",        "tags": ["purplesneakers"],                    "albums": [] },
+    { "slug": "crowds",                "name": "Crowds",                 "tags": ["crowd", "crowds", "audience"],       "albums": [] }
+  ],
+  "exclude_albums_from_homepage": [],
+  "exclude": []
+}

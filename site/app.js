@@ -1,0 +1,167 @@
+// Festival Photography: a tiny static app. All data lives in /data, refreshed weekly from Flickr.
+// Photo record: [id, server, secret, "YYYY-MM-DD"]
+(() => {
+  const FLICKR_USER = 'dreadfuldan';
+  const BATCH = 30;
+  const view = document.getElementById('view');
+  const cache = {};
+  let index = null, current = [], lbIndex = 0;
+
+  const getJSON = path => cache[path] ||= (window.__DATA?.[path] ? Promise.resolve(window.__DATA[path]) : fetch(path).then(r => r.json()));
+  const url = (p, size) => `https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}${size ? '_' + size : ''}.jpg`;
+  const flickrLink = p => `https://www.flickr.com/photos/${FLICKR_USER}/${p[0]}/`;
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const niceDate = d => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+  const monthName = ym => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) k === 'class' ? n.className = v : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  }
+  // Older uploads lack big sizes, so step down until one loads.
+  function img(p, sizes, eager) {
+    const i = el('img', { alt: `Photograph, ${niceDate(p[3])}`, decoding: 'async', loading: eager ? 'eager' : 'lazy' });
+    let k = 0;
+    i.addEventListener('error', () => { if (++k < sizes.length) i.src = url(p, sizes[k]); });
+    i.addEventListener('load', () => i.classList.add('loaded'));
+    i.src = url(p, sizes[0]);
+    return i;
+  }
+  const BIG = ['b', 'c', 'z', ''], THUMB = ['z', 'n', ''];
+
+  function cells(list, caption = p => niceDate(p[3])) {
+    const start = current.length;
+    current = current.concat(list);
+    return list.map((p, n) => el('div', { class: 'cell', onclick: () => openLb(start + n) },
+      el('div', { class: 'frame' }, img(p, THUMB)), el('div', { class: 'cap' }, caption(p))));
+  }
+  const head = (title, right) => el('div', { class: 'section-head' }, el('h1', {}, title), right || '');
+
+  // Home: fresh random selection on every visit
+  async function renderHome() {
+    const pool = await getJSON('data/pool.json');
+    let order = shuffle(pool), pos = 1;
+    current = [];
+    const hero = order[0];
+    current = [hero];
+    const heroImg = img(hero, BIG, true);
+    heroImg.addEventListener('click', () => openLb(0));
+    const grid = el('div', { class: 'grid' });
+    const more = el('button', { class: 'more' }, 'More');
+    const add = () => { grid.append(...cells(order.slice(pos, pos + BATCH))); pos += BATCH; if (pos >= order.length) more.remove(); };
+    more.addEventListener('click', add);
+    add();
+    view.replaceChildren(
+      el('section', { class: 'hero' }, heroImg, el('div', { class: 'cap' }, niceDate(hero[3]))),
+      head('From the archive', el('a', { href: '#/', onclick: e => { e.preventDefault(); route(); } }, 'Shuffle')),
+      grid, el('div', { class: 'more-wrap' }, more));
+  }
+
+  // Festivals & series: covers
+  function renderSections() {
+    const list = index.sections.filter(s => s.slug !== 'crowds');
+    view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
+      el('a', { class: 'cell', href: `#/s/${s.slug}` },
+        el('div', { class: 'frame' }, img(s.cover, THUMB)),
+        el('div', { class: 'cap strong' }, s.name),
+        el('div', { class: 'cap' }, `${span(s.years)} · ${s.count} photographs`)))));
+  }
+  const span = ys => ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : (ys[0] || '');
+
+  // One section, grouped by year
+  async function renderSection(slug) {
+    const s = index.sections.find(x => x.slug === slug);
+    if (!s) return renderSections();
+    const list = await getJSON(`data/sections/${slug}.json`);
+    current = [];
+    const parts = [head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count} photographs`))];
+    const jump = el('nav', { class: 'jump' }, ...s.years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); document.getElementById(`y${slug}-${y}`).scrollIntoView({ behavior: 'smooth' }); } }, y)));
+    if (s.years.length > 1) parts.push(jump);
+    for (const y of s.years) {
+      parts.push(el('h2', { class: 'sub', id: `y${slug}-${y}` }, y));
+      parts.push(el('div', { class: 'grid' }, ...cells(list.filter(p => p[3].startsWith(y)))));
+    }
+    view.replaceChildren(...parts);
+  }
+
+  // Archive: every year and month
+  function renderArchive() {
+    const years = Object.keys(index.years).sort();
+    const max = Math.max(...Object.values(index.years));
+    view.replaceChildren(head('Archive', el('span', { class: 'mute' }, `${index.total.toLocaleString()} photographs`)),
+      el('ol', { class: 'years' }, ...years.map(y => {
+        const months = Object.keys(index.months).filter(m => m.startsWith(y));
+        return el('li', {},
+          el('a', { class: 'yr', href: `#/y/${y}` }, y),
+          el('div', { class: 'bar' }, el('i', { style: `width:${index.years[y] / max * 100}%` })),
+          el('span', { class: 'mute' }, index.years[y].toLocaleString()),
+          el('div', { class: 'months' }, ...months.map(m => el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
+      })));
+  }
+
+  async function renderYear(key) {
+    const y = key.slice(0, 4);
+    if (!index.years[y]) return renderArchive();
+    const list = (await getJSON(`data/years/${y}.json`)).filter(p => p[3].startsWith(key));
+    const years = Object.keys(index.years).sort(), i = years.indexOf(y);
+    const nav = el('span', { class: 'mute' },
+      years[i - 1] ? el('a', { href: `#/y/${years[i - 1]}` }, `← ${years[i - 1]}`) : '', '   ',
+      years[i + 1] ? el('a', { href: `#/y/${years[i + 1]}` }, `${years[i + 1]} →`) : '');
+    current = [];
+    const parts = [head(key.length > 4 ? monthName(key) : y, nav)];
+    const months = [...new Set(list.map(p => p[3].slice(0, 7)))];
+    for (const m of months) {
+      if (key.length === 4) parts.push(el('h2', { class: 'sub' }, el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1])));
+      parts.push(el('div', { class: 'grid' }, ...cells(list.filter(p => p[3].startsWith(m)))));
+    }
+    view.replaceChildren(...parts);
+  }
+
+  function renderInfo() {
+    view.replaceChildren(el('section', { class: 'info' },
+      el('p', {}, 'Twenty years of music festivals, club nights and the crowds who make them. Photographs by Daniel Boud, a Sydney photographer working in live music and the performing arts.'),
+      el('p', {}, 'The homepage pulls a fresh random selection from the archive every time you visit. The complete archive lives on ', el('a', { href: `https://www.flickr.com/photos/${FLICKR_USER}/` }, 'Flickr'), '.'),
+      el('p', {}, 'Prints, licensing and commissions: ', el('a', { href: 'https://danielboud.com' }, 'danielboud.com'))));
+  }
+
+  // Lightbox
+  const lb = document.getElementById('lightbox');
+  const lbFig = lb.querySelector('figure');
+  function openLb(i) { lbIndex = i; showLb(); lb.hidden = false; document.body.style.overflow = 'hidden'; }
+  function closeLb() { lb.hidden = true; document.body.style.overflow = ''; }
+  function showLb() {
+    const p = current[lbIndex];
+    lbFig.replaceChildren(img(p, BIG, true), el('figcaption', { class: 'cap' },
+      el('a', { href: `#/y/${p[3].slice(0, 7)}` }, niceDate(p[3])), '  ·  ',
+      el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')));
+  }
+  const step = d => { lbIndex = (lbIndex + d + current.length) % current.length; showLb(); };
+  lb.querySelector('.lb-close').addEventListener('click', closeLb);
+  lb.querySelector('.lb-prev').addEventListener('click', () => step(-1));
+  lb.querySelector('.lb-next').addEventListener('click', () => step(1));
+  lbFig.addEventListener('click', e => { if (e.target.tagName === 'A') closeLb(); });
+  document.addEventListener('keydown', e => {
+    if (lb.hidden) return;
+    if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+  });
+
+  function route() {
+    closeLb();
+    const h = location.hash.replace(/^#\/?/, '');
+    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h;
+    document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
+    window.scrollTo(0, 0);
+    if (h === 'festivals') renderSections();
+    else if (h === 'archive') renderArchive();
+    else if (h === 'info') renderInfo();
+    else if (h.startsWith('s/')) renderSection(h.slice(2));
+    else if (h.startsWith('y/')) renderYear(h.slice(2));
+    else renderHome();
+  }
+
+  getJSON('data/index.json').then(d => { index = d; route(); window.addEventListener('hashchange', route); })
+    .catch(() => { view.textContent = 'Could not load photographs.'; });
+})();
