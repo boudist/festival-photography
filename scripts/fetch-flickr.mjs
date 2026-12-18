@@ -33,7 +33,7 @@ async function call(method, params, tries = 3) {
 async function all(method, params, key) {
   const out = [];
   for (let page = 1, pages = 1; page <= pages; page++) {
-    const j = await call(method, { ...params, extras: 'date_taken,media', per_page: '500', page: String(page) });
+    const j = await call(method, { ...params, extras: 'date_taken,media,tags', per_page: '500', page: String(page) });
     pages = j[key].pages;
     out.push(...j[key].photo);
   }
@@ -43,7 +43,9 @@ const rec = p => [p.id, String(p.server), p.secret, p.datetaken.slice(0, 10)];
 const byDate = (a, b) => a[3].localeCompare(b[3]) || a[0].localeCompare(b[0]);
 
 // 1. Everything public
-const everything = new Map((await all('flickr.people.getPublicPhotos', { user_id: USER }, 'photos')).map(p => [p.id, rec(p)]));
+// (Tag matching happens here rather than via flickr.photos.search, which a non-commercial key can't use on public data.)
+const publicPhotos = await all('flickr.people.getPublicPhotos', { user_id: USER }, 'photos');
+const everything = new Map(publicPhotos.map(p => [p.id, rec(p)]));
 console.log(`All public photos: ${everything.size}`);
 
 // 2. Sections: union of tag matches and album contents
@@ -53,7 +55,8 @@ await mkdir(new URL('site/data/years', root), { recursive: true });
 await mkdir(new URL('site/data/sections', root), { recursive: true });
 for (const s of cfg.sections) {
   const found = new Map();
-  if (s.tags?.length) for (const p of await all('flickr.photos.search', { user_id: USER, tags: s.tags.join(','), tag_mode: 'any', privacy_filter: '1' }, 'photos')) found.set(p.id, rec(p));
+  const want = new Set((s.tags || []).map(t => t.toLowerCase().replace(/[^a-z0-9]/g, '')));
+  for (const p of publicPhotos) if ((p.tags || '').split(' ').some(t => want.has(t))) found.set(p.id, rec(p));
   for (const a of s.albums || []) for (const p of await all('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER, privacy_filter: '1' }, 'photoset')) found.set(p.id, rec(p));
   const list = [...found.values()].sort(byDate);
   if (!list.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
