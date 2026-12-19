@@ -6,19 +6,19 @@ Tags match **from the start of the word**: `laneway` also catches `laneway2018` 
 
 ## A photo appears on the site if it has ANY of these
 
-1. **A festival tag**: `festival`, `musicfestival`, `homebake`, `vfestival`, `leedsfestival`, `greatescape`, `soundrelief`, `sxswmusic`, `goodvibrations`, `cometogether`, `summersoundsinthedomain`, `essentialfestival`, `liveearth`, `alltomorrowsparties`
+1. **A festival tag**: `festival`, `musicfestival`, `homebake`, `vfestival`, `leedsfestival`, `greatescape`, `soundrelief`, `sxswmusic`, `goodvibrations`, `cometogether`, `summersoundsinthedomain`, `essentialfestival`, `liveearth`, `alltomorrowsparties`, `sydneyfestival`, `sydfest`, `tropfest`, `sydneywritersfestival`, `livemusic`, `concert`
 2. **A section tag** (it also goes into that section):
    - Splendour in the Grass: `splendour`, `sitg`
    - Laneway Festival: `laneway`
    - Big Day Out: `bigdayout`, `bdo`
    - Purple Sneakers: `purplesneakers`
    - Crowds: `crowd`, `audience`, `punters`
-3. **It's in a festival album**: album title contains festival, Laneway, Big Day Out, BDO, Splendour, Homebake, SXSW Music, Great Escape, Good Vibrations, Sound Relief, Crowd, Come Together, All Tomorrow's, Days Like This, Summer Sounds or Live Earth
+3. **It's in a festival album**: album title contains festival, Laneway, Big Day Out, BDO, Splendour, Homebake, SXSW Music, Great Escape, Good Vibrations, Sound Relief, Crowd, Come Together, All Tomorrow's, Days Like This, Summer Sounds, Live Earth, Sydney Festival, Sydfest, Tropfest or Writers Festival
 
 ## …unless it has one of these (always wins)
 
-`notfestival`, `biennale`, `sydneywritersfestival`, `graphicfestival`, `tropfest`, `rafw`, `fashionweek`, `australianfashionweek`, `sydneyfestival`, `sydfest`, `sxswinteractive`
-(and albums with Sydney Festival, Sydfest, Biennale, Interactive or Fashion Week in the title)
+`notfestival`, `biennale`, `graphicfestival`, `rafw`, `fashionweek`, `australianfashionweek`, `sxswinteractive`
+(and albums with Biennale, Interactive or Fashion Week in the title)
 
 ## Your two magic tags
 
