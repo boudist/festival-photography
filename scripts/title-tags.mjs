@@ -46,7 +46,8 @@ const GENERIC = /\b(class photo|crowd|audience|backstage|portrait|merch|untitled
 // Camera filenames and number-only titles: no tags.
 export const isJunk = t =>
   !t || /^(img|dsc|dscf|dscn|_mg|_dsc|p\d|untitled|photo|image|pict|db)[\s_\-]*\d*(\.\w+)?$/i.test(t) ||
-  /^[\d\s_\-.()]+(\.(jpe?g|png|tiff?))?$/i.test(t) || /^[a-z]{1,3}\d+$/i.test(t);
+  /^[\d\s_\-.()]+(\.(jpe?g|png|tiff?))?$/i.test(t) ||
+  /^[_\-]?[a-z0-9]*\d[a-z0-9]*\.(jpe?g|png|tiff?|nef|cr2)$/i.test(t);   // _E0C0995.jpg
 
 // "kings-of-leon-027.JPG", "big-day-out-08-0532", "gnarls-barkley_DB3.JPG" -> "kings of leon" etc.
 export function fromFilename(t) {
@@ -54,7 +55,7 @@ export function fromFilename(t) {
   let s = t.replace(/\.(jpe?g|png|tiff?|nef|cr2)$/i, '').replace(/\s*\(\d+\)$/, '').replace(/_db\d*$/i, '');
   const words = s.split(/[-_]+/).filter(Boolean);
   while (words.length && /^(\d+|db\d*|day\d+|\d+[a-z]?)$/i.test(words[words.length - 1])) words.pop();
-  if (!words.length || words.every(w => /^\d+$/.test(w))) return [];
+  if (!words.length || words.every(w => /\d/.test(w))) return [];
   return [words.join(' ').toLowerCase()];
 }
 
@@ -72,8 +73,11 @@ export function byRules(title) {
   if (isJunk(t)) return { kind: 'junk' };
   const fn = fromFilename(t);
   if (fn) return fn.length ? { kind: 'rule', tags: fn } : { kind: 'junk' };
-  const parts = t.split(/\s+[-–—|]\s+|\s*\|\s*|\s+at\s+/).map(s => s.trim()).filter(Boolean);
-  if (parts.every(x => isCleanName(x, parts.length === 1))) return { kind: 'rule', tags: parts.map(p => p.toLowerCase()) };
+  // Single-part titles ("Model Casting" vs "Romance Was Born") need judgement, so they go to Haiku.
+  const parts = t.split(/\s+[-–—|]\s+|\s*\|\s*|\s+(?:at|with|featuring|feat\.?|ft\.?)\s+/i).map(s => s.trim()).filter(Boolean)
+    .filter(x => !/^[\d\s/.\-]+$/.test(x));                                      // drop dates like 7/1/2006
+  if (parts.length > 1 && parts.every(x => isCleanName(x, false))) return { kind: 'rule', tags: parts.map(p => p.toLowerCase()) };
+  if (parts.length === 1 && t.includes(' - ') && isCleanName(parts[0], false)) return { kind: 'rule', tags: [parts[0].toLowerCase()] };
   return { kind: 'haiku' };
 }
 
