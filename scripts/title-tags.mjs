@@ -59,6 +59,20 @@ export function fromFilename(t) {
   return [words.join(' ').toLowerCase()];
 }
 
+// "kings-of-leon-027.JPG" -> "Kings of Leon 027". Only for filename-style titles; null otherwise.
+export function fixTitle(t) {
+  t = (t || '').trim();
+  if (isJunk(t) || !fromFilename(t)?.length) return null;
+  const words = t.replace(/\.(jpe?g|png|tiff?|nef|cr2)$/i, '').split(/[-_\s]+/).filter(Boolean);
+  const out = words.map((w, i) => {
+    if (/\d/.test(w) || /^\(.*\)$/.test(w)) return w;                           // 027, day1, (47)
+    if (w.length > 1 && w === w.toUpperCase()) return w;                          // JET, DIVA stay capitals
+    if (i > 0 && SMALL.has(w.toLowerCase())) return w.toLowerCase();
+    return w[0].toUpperCase() + w.slice(1).toLowerCase();
+  }).join(' ');
+  return out === t ? null : out;
+}
+
 // A part is a clean name when it's 1-6 words (2+ if it's the whole title) and every word is
 // capitalised (or a small joining word). One-word titles go to Haiku: "Matt" vs "Flume" needs judgement.
 const isCleanName = (p, alone) => {
@@ -176,7 +190,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 async function preview() {
   const photos = [];
   for (let page = 1, n = 1; page <= n; page++) {
-    const j = await call('flickr.people.getPublicPhotos', { user_id: USER, extras: 'tags,date_upload', per_page: '500', page: String(page) });
+    const j = await call('flickr.people.getPublicPhotos', { user_id: USER, extras: 'tags,date_upload,description', per_page: '500', page: String(page) });
     n = j.photos.pages;
     photos.push(...j.photos.photo);
   }
@@ -195,16 +209,17 @@ async function preview() {
     if (r.kind === 'haiku' && !tags) { waiting++; tags = []; }
     const have = new Set((p.tags || '').split(' ').filter(Boolean));
     const add = [...new Set(tags)].filter(t => t.length > 1 && !have.has(norm(t)));
-    if (add.length) plan[p.id] = add;
-    const g = groups.get(p.title) || { r, tags, n: 0, adds: 0, first: p };
+    const title = fixTitle(p.title);
+    if (add.length || title) plan[p.id] = title ? { tags: add, title, old: p.title, desc: p.description?._content || '' } : { tags: add };
+    const g = groups.get(p.title) || { r, tags, title, n: 0, adds: 0, first: p };
     g.n++; if (add.length) g.adds++;
     groups.set(p.title, g);
   }
   await writeFile(f('plan.json'), JSON.stringify(plan));
   const count = k => [...groups.values()].filter(g => g.r.kind === k).reduce((a, g) => a + g.n, 0);
   const summary = {
-    generated: new Date().toISOString(), photos: photos.length, photos_getting_tags: Object.keys(plan).length,
-    tags_to_add: Object.values(plan).reduce((a, l) => a + l.length, 0), distinct_titles: groups.size,
+    generated: new Date().toISOString(), photos: photos.length, photos_getting_tags: Object.values(plan).filter(x => x.tags.length).length,
+    tags_to_add: Object.values(plan).reduce((a, x) => a + x.tags.length, 0), titles_to_fix: Object.values(plan).filter(x => x.title).length, distinct_titles: groups.size,
     by_rule: count('rule'), by_haiku: count('haiku'), skipped_junk: count('junk'), waiting_for_haiku: waiting,
   };
   await writeFile(f('summary.json'), JSON.stringify(summary, null, 1));
@@ -215,16 +230,16 @@ async function preview() {
     const p = g.first;
     const img = `https://live.staticflickr.com/${p.server}/${p.id}_${p.secret}_q.jpg`;
     const tags = g.r.kind === 'haiku' && !haiku[t] ? '<i>waiting for Haiku</i>' : (g.tags || []).map(x => `<code>${esc(x)}</code>`).join(' ') || '<i>none</i>';
-    return `<tr data-k="${g.r.kind}"><td><a href="https://www.flickr.com/photos/dreadfuldan/${p.id}"><img loading="lazy" src="${img}" width="75" height="75" alt=""></a></td><td>${esc(t) || '<i>(no title)</i>'}</td><td>${tags}</td><td>${label[g.r.kind]}</td><td>${g.n}</td></tr>`;
+    return `<tr data-k="${g.r.kind}"><td><a href="https://www.flickr.com/photos/dreadfuldan/${p.id}"><img loading="lazy" src="${img}" width="75" height="75" alt=""></a></td><td>${esc(t) || '<i>(no title)</i>'}</td><td>${g.title ? `<b>${esc(g.title)}</b>` : ''}</td><td>${tags}</td><td>${label[g.r.kind]}</td><td>${g.n}</td></tr>`;
   });
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Title tags preview</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font:14px/1.4 Helvetica,Arial,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:middle}code{background:#f3f3f3;padding:1px 5px;border-radius:3px}button{margin:0 6px 12px 0;padding:6px 10px;border:1px solid #ccc;background:#fff;border-radius:4px;cursor:pointer}button.on{background:#111;color:#fff}</style></head><body>
 <h1>Title tags preview</h1>
-<p>${summary.photos.toLocaleString()} public photos. <b>${summary.photos_getting_tags.toLocaleString()}</b> would get new tags (${summary.tags_to_add.toLocaleString()} tags in all). Nothing has been written to Flickr.</p>
+<p>${summary.photos.toLocaleString()} public photos. <b>${summary.photos_getting_tags.toLocaleString()}</b> would get new tags (${summary.tags_to_add.toLocaleString()} tags in all). <b>${summary.titles_to_fix.toLocaleString()}</b> filename titles would be renamed (e.g. kings-of-leon-027.JPG to Kings of Leon 027). Nothing has been written to Flickr.</p>
 <p>From rules: ${summary.by_rule.toLocaleString()} photos · From Claude Haiku: ${summary.by_haiku.toLocaleString()} · Skipped (camera filenames, no title): ${summary.skipped_junk.toLocaleString()}${summary.waiting_for_haiku ? ` · <b>Waiting for Haiku: ${summary.waiting_for_haiku.toLocaleString()}</b>` : ''}</p>
-<p>One row per title. Tags a photo already has are skipped automatically.</p>
+<p>One row per title. Descriptions are left exactly as they are. Tags a photo already has are skipped automatically.</p>
 <div><button class="on" data-f="">All</button><button data-f="rule">Rule</button><button data-f="haiku">Haiku</button><button data-f="junk">Skipped</button></div>
-<table><thead><tr><th></th><th>Title</th><th>Tags it would add</th><th>How</th><th>Photos</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+<table><thead><tr><th></th><th>Title now</th><th>New title</th><th>Tags it would add</th><th>How</th><th>Photos</th></tr></thead><tbody>${rows.join('')}</tbody></table>
 <script>document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const k=b.dataset.f;document.querySelectorAll('tbody tr').forEach(r=>{r.style.display=!k||r.dataset.k===k?'':'none'})}))</script>
 </body></html>`;
   await writeFile(f('preview.html'), html);
@@ -254,7 +269,7 @@ async function authFinish() {
 async function write() {
   const tok = unseal((await readFile(f('token.enc'), 'utf8')).trim());
   const plan = await readJson('plan.json', {});
-  const done = await readJson('written.json', {});   // photo id -> tags added (the undo log)
+  const done = await readJson('written.json', {});   // photo id -> { tags added, old title } (the undo log)
   const skipTags = new Set((await readFile(f('skip.txt'), 'utf8').catch(() => '')).split('\n').map(s => s.trim().toLowerCase()).filter(s => s && !s.startsWith('#')));
   const limit = Number(run.limit || Infinity);
   const stopAt = Date.now() + 5 * 3600e3;            // GitHub stops jobs at 6 hours
@@ -262,10 +277,15 @@ async function write() {
   let n = 0;
   for (const id of ids) {
     if (n >= limit || Date.now() > stopAt) break;
-    const tags = plan[id].filter(t => !skipTags.has(t));
+    const item = Array.isArray(plan[id]) ? { tags: plan[id] } : plan[id];
+    const tags = item.tags.filter(t => !skipTags.has(t));
     try {
       if (tags.length) await apiPost('flickr.photos.addTags', { photo_id: id, tags: tags.map(t => `"${t.replace(/"/g, '')}"`).join(' ') }, tok);
-      done[id] = tags;
+      if (item.title && run.titles !== false) {
+        await apiPost('flickr.photos.setMeta', { photo_id: id, title: item.title, description: item.desc || '' }, tok);
+        await new Promise(r => setTimeout(r, 1100));
+      }
+      done[id] = item.title && run.titles !== false ? { tags, old_title: item.old, title: item.title } : { tags };
     } catch (e) {
       console.log(`${id}: ${e.message}`);
       if (e.flickr === 98 || e.flickr === 99) throw e;   // sign-in rejected: stop
