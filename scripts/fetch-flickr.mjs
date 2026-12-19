@@ -61,18 +61,23 @@ const cleanTitle = t => {
 // Flickr descriptions can hold HTML; keep plain text, first ~600 characters.
 // Lines that are old promo or links ("For more of my ... see ...", web addresses, copyright notes) are dropped,
 // and so is a caption that just repeats the title.
-const PROMO = [/https?:\/\//i, /www\./i, /\b[\w-]+\.(com|net|org|com\.au|net\.au|co\.uk)\b/i,
-  /\bfor more\b/i, /\bmore (of )?(my|photos|pictures|pics|images|shots)\b/i, /\bsee (more|the rest|all)\b/i, /\bcheck out\b/i,
-  /copyright|©|all rights reserved|\bprints?\b|\blicen[cs]/i, /\b(contact|e-?mail) me\b/i, /\bplease (credit|ask|contact)\b/i];
+const PROMO = [/\bfor more\b/i, /\bmore (of )?(my|photos|pictures|pics|images|shots)\b/i, /\bsee (more|the rest|all)\b/i, /\bcheck out\b/i,
+  /\bprints? (are )?(available|for sale)\b/i, /\blicen[cs]ing\b/i, /\b(contact|e-?mail) me\b/i, /\bplease (credit|ask|contact)\b/i];
+// Inline bits removed from otherwise good lines: copyright notes and web addresses
+const INLINE = [/\s*(©|\(c\)|copyright\b).*$/i, /\s*all rights reserved\.?/gi, /\s*(https?:\/\/|www\.)\S+/gi, /\s*\b[\w.-]+\.(com|net|org|com\.au|net\.au|co\.uk)\b\S*/gi];
 const removed = new Map();
 const cleanCaption = (d, title) => {
   let s = (d?._content || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
     .replace(/[ \t]+/g, ' ');
-  s = s.split('\n').filter(line => {
-    if (!PROMO.some(r => r.test(line))) return true;
-    const k = line.trim().slice(0, 80); removed.set(k, (removed.get(k) || 0) + 1); return false;
-  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  s = s.split('\n').map(line => {
+    const k = line.trim().slice(0, 80);
+    if (PROMO.some(r => r.test(line))) { removed.set(k, (removed.get(k) || 0) + 1); return null; }
+    let t = line; for (const r of INLINE) t = t.replace(r, '');
+    t = t.replace(/[\s,;:–-]+$/, '').replace(/\s+(for|at|see|by|on|via|visit)$/i, '').trim();
+    if (t !== line.trim()) { removed.set('(trimmed) ' + k, (removed.get('(trimmed) ' + k) || 0) + 1); if ((t.match(/[a-z]/gi) || []).length < 3) return null; }
+    return t;
+  }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   // Same as the title, or opening with the title: drop the repeat
   const tn = norm(title || '');
   if (tn) { const lines = s.split('\n'); if (norm(lines[0]) === tn) s = lines.slice(1).join('\n').trim(); }
