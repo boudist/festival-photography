@@ -62,7 +62,15 @@ export function fromFilename(t) {
 // "kings-of-leon-027.JPG" -> "Kings of Leon 027". Only for filename-style titles; null otherwise.
 export function fixTitle(t) {
   t = (t || '').trim();
-  if (isJunk(t) || !fromFilename(t)?.length) return null;
+  if (isJunk(t)) return null;
+  if (!fromFilename(t)?.length) {
+    // Titles with spaces that still end in a file extension: "Sydney Laneway Festival_2015_credit-Daniel_Boud_003.jpg"
+    if (!/\.(jpe?g|png|tiff?|nef|cr2)$/i.test(t)) return null;
+    let s = t.replace(/\.(jpe?g|png|tiff?|nef|cr2)$/i, '').replace(/[\s_-]*credit[\s_:-]*daniel[\s_-]*boud/ig, ' ')
+      .replace(/_+/g, ' ').replace(/\s+-\s+(?=-|\d|$)/g, ' ').replace(/\s+/g, ' ').replace(/\s-(?=\d)/g, ' ').replace(/[\s-]+$/, '').trim();
+    if (s === s.toLowerCase()) s = s.replace(/\b[a-z]/g, c => c.toUpperCase());
+    return s && s !== t ? s : null;
+  }
   const words = t.replace(/\.(jpe?g|png|tiff?|nef|cr2)$/i, '').split(/[-_\s]+/).filter(Boolean);
   const out = words.map((w, i) => {
     if (/\d/.test(w) || /^\(.*\)$/.test(w)) return w;                           // 027, day1, (47)
