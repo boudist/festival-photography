@@ -78,22 +78,31 @@ const festivalAlbums = sets.filter(s => titleHit(s.title._content, cfg.include_a
 for (const s of festivalAlbums) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: s.id, user_id: USER }, 'photoset')) albumIds.add(p.id);
 console.log(`Festival albums: ${festivalAlbums.length} (${festivalAlbums.map(s => s.title._content).join('; ')})`);
 
-// 3. Sections
+// 3. Sections, then 4. the festival filter
+// A photo passes the filter if it has an include tag, is in a festival album, or is in a normal section,
+// and has no exclude tag. Sections marked festival_only only take photos that pass without them.
+const baseFestival = p => hasTag(p, includeTags) || albumIds.has(p.id);
 const sections = [];
 const sectionOf = new Map();
+const inNormalSection = new Set();
+const found = [];
 for (const s of cfg.sections) {
   const rules = (s.tags || []).map(norm);
   const ids = new Set(all.filter(p => hasTag(p, rules)).map(p => p.id));
   for (const a of s.albums || []) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
-  const kept = [...ids].filter(id => !hasTag(byId.get(id), excludeTags));
+  if (!s.festival_only) for (const id of ids) inNormalSection.add(id);
+  found.push({ s, ids });
+}
+const isFestival = p => !hasTag(p, excludeTags) && (baseFestival(p) || inNormalSection.has(p.id));
+for (const { s, ids } of found) {
+  const kept = [...ids].filter(id => isFestival(byId.get(id)));
   if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
   const idx = sections.length;
   for (const id of kept) if (!sectionOf.has(id)) sectionOf.set(id, idx);
   sections.push({ cfg: s, ids: kept });
 }
 
-// 4. The festival filter
-const keep = all.filter(p => !hasTag(p, excludeTags) && (hasTag(p, includeTags) || albumIds.has(p.id) || sectionOf.has(p.id)));
+const keep = all.filter(isFestival);
 const why = { tag: 0, album: 0, section: 0 };
 for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
 console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);

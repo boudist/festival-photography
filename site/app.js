@@ -65,7 +65,7 @@
 
   // Festivals & series: covers
   function renderSections() {
-    const list = index.sections.filter(s => s.slug !== 'crowds');
+    const list = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
     view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
       el('a', { class: 'cell', href: `#/s/${s.slug}` },
         el('div', { class: 'frame' }, img(s.cover, THUMB)),
@@ -167,7 +167,7 @@
   function route() {
     closeLb();
     const h = location.hash.replace(/^#\/?/, '');
-    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h;
+    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/backstage') ? 's/backstage-portraits' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
     window.scrollTo(0, 0);
     if (h === 'festivals') renderSections();

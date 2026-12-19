@@ -6,13 +6,19 @@ Tags match **from the start of the word**: `laneway` also catches `laneway2018` 
 
 ## A photo appears on the site if it has ANY of these
 
-1. **A festival tag**: `festival`, `musicfestival`, `homebake`, `vfestival`, `leedsfestival`, `greatescape`, `soundrelief`, `sxswmusic`, `goodvibrations`, `cometogether`, `summersoundsinthedomain`, `essentialfestival`, `liveearth`, `alltomorrowsparties`, `sydneyfestival`, `sydfest`, `tropfest`, `sydneywritersfestival`, `livemusic`, `concert`
+1. **A festival tag**: `festival`, `musicfestival`, `homebake`, `vfestival`, `leedsfestival`, `greatescape`, `soundrelief`, `sxswmusic`, `goodvibrations`, `cometogether`, `summersoundsinthedomain`, `essentialfestival`, `liveearth`, `alltomorrowsparties`, `vividlive`, `sydneyfestival`, `sydfest`, `tropfest`, `sydneywritersfestival`, `livemusic`, `concert`
 2. **A section tag** (it also goes into that section):
    - Splendour in the Grass: `splendour`, `sitg`
    - Laneway Festival: `laneway`
    - Big Day Out: `bigdayout`, `bdo`
    - Purple Sneakers: `purplesneakers`
+   - Sydney Festival: `sydneyfestival`, `sydfest` (+ the Sydfest and Sydney Festival albums)
+   - Homebake: `homebake` (+ Homebake albums)
+   - Vivid Live: `vividlive`
+   - SXSW: `sxsw` (+ SXSW music albums; anything tagged `sxswinteractive` stays off)
+   - Leeds Festival: `leedsfestival` (+ Leeds album)
    - Crowds: `crowd`, `audience`, `punters`
+   - **Backstage / Portraits**: `backstage`, `portrait`, `splendourstudio`. This one is *festival-only*: a portrait only shows if the photo also passes the filter some other way (e.g. it's tagged `festival` or `laneway`). That keeps wedding and studio portraits off.
 3. **It's in a festival album**: album title contains festival, Laneway, Big Day Out, BDO, Splendour, Homebake, SXSW Music, Great Escape, Good Vibrations, Sound Relief, Crowd, Come Together, All Tomorrow's, Days Like This, Summer Sounds, Live Earth, Sydney Festival, Sydfest, Tropfest or Writers Festival
 
 ## …unless it has one of these (always wins)

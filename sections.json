@@ -1,6 +1,6 @@
 {
   "user_id": "98354766@N00",
-  "_how": "See FILTER.md for the plain-English rules. Tags match from the start of the word: 'laneway' also matches 'laneway2018' and 'lanewayfestival2011'.",
+  "_how": "See FILTER.md for the plain-English rules. Tags match from the start of the word: 'laneway' also matches 'laneway2018'. A section with \"festival_only\": true only takes photos that already pass the festival filter.",
   "include_tags": [
     "festival",
     "musicfestival",
@@ -28,6 +28,7 @@
     "writersfestival",
     "livemusic",
     "concert",
+    "vividlive",
     "onfestivalsite"
   ],
   "include_album_keywords": [
@@ -62,7 +63,8 @@
     "rosemountaustralianfashionweek",
     "bornfashionweek",
     "afw",
-    "sxswinteractive"
+    "sxswinteractive",
+    "sxswi"
   ],
   "exclude_album_keywords": [
     "biennale",
@@ -108,6 +110,78 @@
         "purplesneakers"
       ],
       "albums": []
+    },
+    {
+      "slug": "sydney-festival",
+      "name": "Sydney Festival",
+      "tags": [
+        "sydneyfestival",
+        "sydfest"
+      ],
+      "albums": [
+        "72177720330861047",
+        "72157628738785605",
+        "72157623341837920",
+        "72157612630500428"
+      ]
+    },
+    {
+      "slug": "homebake",
+      "name": "Homebake",
+      "tags": [
+        "homebake"
+      ],
+      "albums": [
+        "72157622825324251",
+        "72157611314278028",
+        "72157603506747249",
+        "72157594471234984"
+      ]
+    },
+    {
+      "slug": "vivid-live",
+      "name": "Vivid Live",
+      "tags": [
+        "vividlive"
+      ],
+      "albums": []
+    },
+    {
+      "slug": "sxsw",
+      "name": "SXSW",
+      "tags": [
+        "sxswmusic",
+        "sxsw2005",
+        "sxsw2007",
+        "sxsw"
+      ],
+      "albums": [
+        "72177720300202302",
+        "72157600003181483",
+        "166563"
+      ]
+    },
+    {
+      "slug": "leeds-festival",
+      "name": "Leeds Festival",
+      "tags": [
+        "leedsfestival"
+      ],
+      "albums": [
+        "72157635362143046"
+      ]
+    },
+    {
+      "slug": "backstage-portraits",
+      "name": "Backstage / Portraits",
+      "tags": [
+        "backstage",
+        "portrait",
+        "splendourstudio",
+        "fasterloudersplendourstudio"
+      ],
+      "albums": [],
+      "festival_only": true
     },
     {
       "slug": "crowds",
