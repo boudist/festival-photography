@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-19T22:31:49.930Z",
+ "generated": "2026-12-19T22:33:29.454Z",
  "photos": 25167,
- "photos_getting_tags": 11893,
- "tags_to_add": 15424,
+ "photos_getting_tags": 4752,
+ "tags_to_add": 8465,
  "distinct_titles": 7032,
- "by_rule": 18666,
- "by_haiku": 5881,
- "skipped_junk": 620,
- "waiting_for_haiku": 5881
+ "by_rule": 6491,
+ "by_haiku": 17981,
+ "skipped_junk": 695,
+ "waiting_for_haiku": 17981
 }
