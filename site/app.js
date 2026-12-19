@@ -1,5 +1,5 @@
 // Festival Photography: a tiny static app. All data lives in /data, refreshed weekly from Flickr.
-// Photo record: [id, server, secret, "YYYY-MM-DD", title, sectionIndex]
+// Photo record: [id, server, secret, "YYYY-MM-DD", title, sectionIndex, heightOverWidth]
 (() => {
   const FLICKR_USER = 'dreadfuldan';
   const BATCH = 30;
@@ -38,9 +38,32 @@
   function cells(list) {
     const start = current.length;
     current = current.concat(list);
-    return list.map((p, n) => el('div', { class: 'cell', onclick: () => openLb(start + n) },
-      el('div', { class: 'frame' }, img(p, THUMB)), el('div', { class: 'cap' }, caption(p))));
+    return list.map((p, n) => {
+      const c = el('div', { class: 'cell', onclick: () => openLb(start + n) },
+        el('div', { class: 'frame', style: `aspect-ratio:1/${p[6] || 0.667}` }, img(p, THUMB)), el('div', { class: 'cap' }, caption(p)));
+      c.ratio = p[6] || 0.667;
+      return c;
+    });
   }
+  // Masonry: each photo goes into the currently shortest column, so the page keeps rough
+  // left-to-right reading order. Heights come from each photo's aspect ratio (no waiting for images).
+  function masonry() {
+    const box = el('div', { class: 'masonry' });
+    let items = [], cols = [], heights = [];
+    const count = () => { const w = box.clientWidth || innerWidth; return w >= 1100 ? 4 : w >= 700 ? 3 : 2; };
+    const place = c => { const i = heights.indexOf(Math.min(...heights)); cols[i].append(c); heights[i] += c.ratio + 0.12; };
+    const layout = () => {
+      const n = count();
+      cols = Array.from({ length: n }, () => el('div', { class: 'col' }));
+      heights = Array(n).fill(0);
+      box.replaceChildren(...cols);
+      items.forEach(place);
+    };
+    let last = 0;
+    new ResizeObserver(() => { if (count() !== last) { last = count(); layout(); } }).observe(box);
+    return { el: box, add(list) { if (!cols.length) layout(); for (const c of list) { items.push(c); place(c); } } };
+  }
+  const masonryOf = list => { const m = masonry(); m.add(cells(list)); return m.el; };
   const head = (title, right) => el('div', { class: 'section-head' }, el('h1', {}, title), right || '');
 
   // Home: fresh random selection on every visit
@@ -52,15 +75,15 @@
     current = [hero];
     const heroImg = img(hero, BIG, true);
     heroImg.addEventListener('click', () => openLb(0));
-    const grid = el('div', { class: 'grid' });
+    const grid = masonry();
     const more = el('button', { class: 'more' }, 'More');
-    const add = () => { grid.append(...cells(order.slice(pos, pos + BATCH))); pos += BATCH; if (pos >= order.length) more.remove(); };
+    const add = () => { grid.add(cells(order.slice(pos, pos + BATCH))); pos += BATCH; if (pos >= order.length) more.remove(); };
     more.addEventListener('click', add);
     add();
     view.replaceChildren(
       el('section', { class: 'hero' }, heroImg, el('div', { class: 'cap' }, caption(hero))),
       head('From the archive', el('a', { href: '#/', onclick: e => { e.preventDefault(); route(); } }, 'Shuffle')),
-      grid, el('div', { class: 'more-wrap' }, more));
+      grid.el, el('div', { class: 'more-wrap' }, more));
   }
 
   // Festivals & series: covers
@@ -85,7 +108,7 @@
     if (s.years.length > 1) parts.push(jump);
     for (const y of s.years) {
       parts.push(el('h2', { class: 'sub', id: `y${slug}-${y}` }, y));
-      parts.push(el('div', { class: 'grid' }, ...cells(list.filter(p => p[3].startsWith(y)))));
+      parts.push(masonryOf(list.filter(p => p[3].startsWith(y))));
     }
     view.replaceChildren(...parts);
   }
@@ -118,7 +141,7 @@
     const months = [...new Set(list.map(p => p[3].slice(0, 7)))];
     for (const m of months) {
       if (key.length === 4) parts.push(el('h2', { class: 'sub' }, el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1])));
-      parts.push(el('div', { class: 'grid' }, ...cells(list.filter(p => p[3].startsWith(m)))));
+      parts.push(masonryOf(list.filter(p => p[3].startsWith(m))));
     }
     view.replaceChildren(...parts);
   }

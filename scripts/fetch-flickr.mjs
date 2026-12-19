@@ -8,7 +8,7 @@
 //   years/YYYY.json       every festival photo taken that year, oldest first
 //   sections/<slug>.json  every photo in a section, oldest first
 //   exif/YYYY.json        camera details by photo id, for the full-screen view
-// Each photo is [id, server, secret, "YYYY-MM-DD", title, sectionIndex]; sectionIndex is -1 when none.
+// Each photo is [id, server, secret, "YYYY-MM-DD", title, sectionIndex, heightOverWidth]; sectionIndex is -1 when none.
 // Camera details are slow to fetch (one call per photo), so they're cached in cache/exif.json
 // and filled in a few thousand at a time on each run.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
@@ -38,7 +38,7 @@ async function call(method, params, tries = 3) {
 async function pages(method, params, key) {
   const out = [];
   for (let page = 1, n = 1; page <= n; page++) {
-    const j = await call(method, { ...params, extras: 'date_taken,media,tags', per_page: '500', page: String(page) });
+    const j = await call(method, { ...params, extras: 'date_taken,media,tags,url_z', per_page: '500', page: String(page) });
     n = j[key].pages;
     out.push(...j[key].photo);
   }
@@ -107,7 +107,7 @@ const why = { tag: 0, album: 0, section: 0 };
 for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
 console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);
 
-const rec = p => [p.id, String(p.server), p.secret, p.datetaken.slice(0, 10), cleanTitle(p.title), sectionOf.has(p.id) ? sectionOf.get(p.id) : -1];
+const rec = p => [p.id, String(p.server), p.secret, p.datetaken.slice(0, 10), cleanTitle(p.title), sectionOf.has(p.id) ? sectionOf.get(p.id) : -1, p.width_z && p.height_z ? +(p.height_z / p.width_z).toFixed(3) : 0.667];
 const byDate = (a, b) => a[3].localeCompare(b[3]) || a[0].localeCompare(b[0]);
 const records = new Map(keep.map(p => [p.id, rec(p)]));
 
