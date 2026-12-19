@@ -1,1 +1,1 @@
-https://www.flickr.com/services/oauth/authorize?oauth_token=72157720981522597-029108f8f25c400c&perms=write
+Signed in as dreadfuldan (98354766@N00) on 2026-12-19T23:12:33.512Z
