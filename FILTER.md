@@ -42,3 +42,13 @@ Camera, lens, focal length, aperture, shutter and ISO come from each photo's EXI
 ## Changing the rules
 
 All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub (pencil icon) and commit.
+
+## Captions
+- Captions come from each photo's Flickr description.
+- Lines are hidden if they look like promo: a web address, "for more of my…", "see more", "check out", prints, licensing, copyright, "contact me".
+- A caption that just repeats the title is hidden.
+
+## Tags
+- Each photo's Flickr tags show in the full-screen view, linking to a page of every photo with that tag (site.com/#/t/tagname). All tags: #/tags.
+- Only tags on 3 or more festival photos get a page.
+- Hidden: machine tags (geo:…), plain numbers, camera gear (canon, 5dmarkii, 70200mm…), and admin tags like notfestival or autotagged.

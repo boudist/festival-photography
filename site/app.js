@@ -146,6 +146,28 @@
     view.replaceChildren(...parts);
   }
 
+  // Tags: an index of every tag, and a page per tag (newest first, loaded in batches)
+  async function renderTags() {
+    const tags = await getJSON('data/tags.json');
+    const byName = tags.slice().sort((a, b) => a[0].localeCompare(b[0]));
+    view.replaceChildren(head('Tags', el('span', { class: 'mute' }, `${tags.length.toLocaleString()} tags`)),
+      el('div', { class: 'taglist' }, ...byName.map(([t, n]) => el('a', { href: `#/t/${t}` }, t, el('span', { class: 'mute' }, ` ${n}`)))));
+  }
+  async function renderTag(t) {
+    const list = await getJSON(`data/tag/${t}.json`).catch(() => null);
+    if (!list) return renderTags();
+    const order = list.slice().reverse();
+    current = [];
+    let pos = 0;
+    const grid = masonry();
+    const more = el('button', { class: 'more' }, 'More');
+    const add = () => { grid.add(cells(order.slice(pos, pos + BATCH * 2))); pos += BATCH * 2; if (pos >= order.length) more.remove(); };
+    more.addEventListener('click', add);
+    add();
+    view.replaceChildren(head(t, el('span', { class: 'mute' }, `${list.length.toLocaleString()} photographs  ·  `, el('a', { href: '#/tags' }, 'All tags'))),
+      grid.el, el('div', { class: 'more-wrap' }, more));
+  }
+
   function renderInfo() {
     view.replaceChildren(el('section', { class: 'info' },
       el('p', {}, 'Twenty years of music festivals, club nights and the crowds who make them. Photographs by Daniel Boud, a Sydney photographer working in live music and the performing arts.'),
@@ -169,6 +191,7 @@
     const sec = sectionName(p);
     const meta = el('div', { class: 'meta' });
     const capt = el('div', { class: 'caption' });
+    const tagRow = el('div', { class: 'tags' });
     lbFig.replaceChildren(img(p, BIG, true), el('figcaption', { class: 'cap' },
       p[4] ? el('div', { class: 'title' }, p[4]) : '',
       capt,
@@ -176,9 +199,12 @@
         sec ? el('a', { href: `#/s/${index.sections[p[5]].slug}` }, sec) : '', sec ? '  ·  ' : '',
         el('a', { href: `#/y/${p[3].slice(0, 7)}` }, niceDate(p[3])), '  ·  ',
         el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')),
-      meta));
+      meta, tagRow));
     exifLine(p).then(t => { if (current[lbIndex] === p) meta.textContent = t; });
     getJSON(`data/captions/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => { if (current[lbIndex] === p) capt.textContent = all[p[0]] || ''; });
+    getJSON(`data/tags/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => {
+      if (current[lbIndex] === p) tagRow.replaceChildren(...(all[p[0]] || []).map(t => el('a', { href: `#/t/${t}` }, t)));
+    });
   }
   const step = d => { lbIndex = (lbIndex + d + current.length) % current.length; showLb(); };
   lb.querySelector('.lb-close').addEventListener('click', closeLb);
@@ -193,12 +219,14 @@
   function route() {
     closeLb();
     const h = location.hash.replace(/^#\/?/, '');
-    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/backstage') ? 's/backstage-portraits' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h;
+    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/backstage') ? 's/backstage-portraits' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
     window.scrollTo(0, 0);
     if (h === 'festivals') renderSections();
     else if (h === 'archive') renderArchive();
     else if (h === 'info') renderInfo();
+    else if (h === 'tags') renderTags();
+    else if (h.startsWith('t/')) renderTag(decodeURIComponent(h.slice(2)).replace(/[^a-z0-9]/g, ''));
     else if (h.startsWith('s/')) renderSection(h.slice(2));
     else if (h.startsWith('y/')) renderYear(h.slice(2));
     else renderHome();

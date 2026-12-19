@@ -59,12 +59,28 @@ const cleanTitle = t => {
 };
 
 // Flickr descriptions can hold HTML; keep plain text, first ~600 characters.
-const cleanCaption = d => {
-  const s = (d?._content || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+// Lines that are old promo or links ("For more of my ... see ...", web addresses, copyright notes) are dropped,
+// and so is a caption that just repeats the title.
+const PROMO = [/https?:\/\//i, /www\./i, /\b[\w-]+\.(com|net|org|com\.au|net\.au|co\.uk)\b/i,
+  /\bfor more\b/i, /\bmore (of )?(my|photos|pictures|pics|images|shots)\b/i, /\bsee (more|the rest|all)\b/i, /\bcheck out\b/i,
+  /copyright|©|all rights reserved|\bprints?\b|\blicen[cs]/i, /\b(contact|e-?mail) me\b/i, /\bplease (credit|ask|contact)\b/i];
+const removed = new Map();
+const cleanCaption = (d, title) => {
+  let s = (d?._content || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
-    .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    .replace(/[ \t]+/g, ' ');
+  s = s.split('\n').filter(line => {
+    if (!PROMO.some(r => r.test(line))) return true;
+    const k = line.trim().slice(0, 80); removed.set(k, (removed.get(k) || 0) + 1); return false;
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (norm(s) === norm(title || '')) return '';
   return s.length > 600 ? s.slice(0, 597).trimEnd() + '…' : s;
 };
+
+// Tags shown on the site: skip machine tags, numbers and camera gear; only tags on 3+ photos get a page.
+const TAG_MIN = 3;
+const JUNK_TAG = /^(\d+|.{1,2}|.{31,}|.*[:=].*|(canon|nikon|eos|ef\d|sigma|tamron|leica|fuji|sony|olympus|lumix|iphone).*|\d+mm|\d+d(mark)?\w*|f\d.*|iso\d+|dslr|digital|photo|photos|photograph|photography|photographer|flickr|danielboud|boudist|dreadfuldan|uploadedbyflickr|instagramapp|square|squareformat|notfestival|autotagged)$/;
+const showTags = p => [...new Set(tagsOf(p).filter(t => !JUNK_TAG.test(t)))];
 
 // 1. Every public photo
 const all = (await pages('flickr.people.getPublicPhotos', { user_id: USER }, 'photos'))
@@ -151,7 +167,7 @@ console.log(`Camera details: fetched ${done} this run, ${stillMissing} still to 
 
 // 6. Write the site data
 await rm(new URL('site/data', root), { recursive: true, force: true });
-for (const d of ['years', 'sections', 'exif', 'captions']) await mkdir(new URL(`site/data/${d}`, root), { recursive: true });
+for (const d of ['years', 'sections', 'exif', 'captions', 'tags', 'tag']) await mkdir(new URL(`site/data/${d}`, root), { recursive: true });
 
 const sectionMeta = [];
 for (const { cfg: s, ids } of sections) {
@@ -171,9 +187,24 @@ for (const [y, list] of Object.entries(years)) {
   for (const p of list) if (exif[p[0]]) ex[p[0]] = exif[p[0]];
   await writeFile(new URL(`site/data/exif/${y}.json`, root), JSON.stringify(ex));
   const cap = {};
-  for (const p of list) { const c = cleanCaption(byId.get(p[0]).description); if (c) cap[p[0]] = c; }
+  for (const p of list) { const c = cleanCaption(byId.get(p[0]).description, byId.get(p[0]).title); if (c) cap[p[0]] = c; }
   await writeFile(new URL(`site/data/captions/${y}.json`, root), JSON.stringify(cap));
 }
+
+// Tags: which tags each photo shows (per year), a page per tag, and a list of all tags
+const tagPhotos = new Map();
+for (const p of sorted) for (const t of showTags(byId.get(p[0]))) (tagPhotos.get(t) || tagPhotos.set(t, []).get(t)).push(p);
+for (const [t, l] of tagPhotos) if (l.length < TAG_MIN) tagPhotos.delete(t);
+for (const [y, list] of Object.entries(years)) {
+  const tg = {};
+  for (const p of list) { const ts = showTags(byId.get(p[0])).filter(t => tagPhotos.has(t)); if (ts.length) tg[p[0]] = ts; }
+  await writeFile(new URL(`site/data/tags/${y}.json`, root), JSON.stringify(tg));
+}
+for (const [t, l] of tagPhotos) await writeFile(new URL(`site/data/tag/${t}.json`, root), JSON.stringify(l));
+await writeFile(new URL('site/data/tags.json', root), JSON.stringify([...tagPhotos].map(([t, l]) => [t, l.length]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))));
+console.log(`Tags with their own page: ${tagPhotos.size}`);
+console.log(`Caption lines hidden: ${[...removed.values()].reduce((a, b) => a + b, 0)}. Most common:`);
+for (const [k, n] of [...removed].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${n}× ${k}`);
 
 const pool = sorted.slice();
 for (let i = pool.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }

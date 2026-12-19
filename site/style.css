@@ -25,6 +25,11 @@ h1, h2 { font-size:14px; font-weight:normal; margin:0; }
 #lightbox .cap .title { font-size:14px; margin-bottom:4px; }
 #lightbox .caption { color:var(--ink); max-width:640px; margin:0 auto 6px; white-space:pre-line; font-size:13px; line-height:1.5; }
 #lightbox .caption:empty { display:none; }
+#lightbox .tags { margin-top:6px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 12px; }
+#lightbox .tags:empty { display:none; }
+.taglist { display:flex; flex-wrap:wrap; gap:8px 20px; font-size:13px; line-height:1.6; }
+.taglist a { text-decoration:none; }
+.taglist a:hover { text-decoration:underline; }
 #lightbox .meta { margin-top:4px; min-height:1.5em; }
 
 .section-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px 24px; padding:80px var(--gap) 28px; }
