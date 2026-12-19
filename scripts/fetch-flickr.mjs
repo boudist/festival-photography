@@ -182,3 +182,8 @@ await writeFile(new URL('site/data/pool.json', root), JSON.stringify(pool.slice(
 const yearCounts = Object.fromEntries(Object.entries(years).map(([y, l]) => [y, l.length]));
 await writeFile(new URL('site/data/index.json', root), JSON.stringify({ generated: new Date().toISOString(), user: 'dreadfuldan', total: sorted.length, years: yearCounts, months, sections: sectionMeta }, null, 1));
 console.log(`Done: ${sorted.length} photos, ${Object.keys(years).length} years, ${sectionMeta.length} sections`);
+
+// Cache-bust the CSS and JS so visitors get the latest version straight away
+const htmlUrl = new URL('site/index.html', root);
+const v = Date.now().toString(36);
+await writeFile(htmlUrl, (await readFile(htmlUrl, 'utf8')).replace(/(style\.css|app\.js)\?v=[\w]+/g, `$1?v=${v}`));
