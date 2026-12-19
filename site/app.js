@@ -139,7 +139,7 @@
   const exifLine = async p => {
     const all = await getJSON(`data/exif/${p[3].slice(0, 4)}.json`).catch(() => ({}));
     const [camera, lens, focal, f, shutter, iso] = (all[p[0]] || '').split('|');
-    return [camera, lens, focal, f && (f.startsWith('f/') ? f : `f/${f}`), shutter && `${shutter.replace(/ sec$/, '')}s`, iso && `ISO ${iso}`].filter(Boolean).join('  ·  ');
+    return [camera, lens, focal, f && (f.startsWith('f/') ? f : `f/${f}`), shutter && `${(shutter.match(/\((1\/[\d.]+)\)/) || [, shutter.replace(/\s*sec.*$/, '')])[1]}s`, iso && `ISO ${iso}`].filter(Boolean).join('  ·  ');
   };
   function showLb() {
     const p = current[lbIndex];
