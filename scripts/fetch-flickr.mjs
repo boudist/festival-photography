@@ -73,7 +73,10 @@ const cleanCaption = (d, title) => {
     if (!PROMO.some(r => r.test(line))) return true;
     const k = line.trim().slice(0, 80); removed.set(k, (removed.get(k) || 0) + 1); return false;
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  if (norm(s) === norm(title || '')) return '';
+  // Same as the title, or opening with the title: drop the repeat
+  const tn = norm(title || '');
+  if (tn) { const lines = s.split('\n'); if (norm(lines[0]) === tn) s = lines.slice(1).join('\n').trim(); }
+  if (norm(s) === tn) return '';
   return s.length > 600 ? s.slice(0, 597).trimEnd() + '…' : s;
 };
 

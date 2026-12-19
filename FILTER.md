@@ -46,7 +46,7 @@ All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub 
 ## Captions
 - Captions come from each photo's Flickr description.
 - Lines are hidden if they look like promo: a web address, "for more of my…", "see more", "check out", prints, licensing, copyright, "contact me".
-- A caption that just repeats the title is hidden.
+- A caption that just repeats the title is hidden, and so is a first line that repeats it.
 
 ## Tags
 - Each photo's Flickr tags show in the full-screen view, linking to a page of every photo with that tag (site.com/#/t/tagname). All tags: #/tags.
