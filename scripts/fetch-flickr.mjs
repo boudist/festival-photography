@@ -8,6 +8,7 @@
 //   years/YYYY.json       every festival photo taken that year, oldest first
 //   sections/<slug>.json  every photo in a section, oldest first
 //   exif/YYYY.json        camera details by photo id, for the full-screen view
+//   captions/YYYY.json    Flickr descriptions by photo id, for the full-screen view
 // Each photo is [id, server, secret, "YYYY-MM-DD", title, sectionIndex, heightOverWidth]; sectionIndex is -1 when none.
 // Camera details are slow to fetch (one call per photo), so they're cached in cache/exif.json
 // and filled in a few thousand at a time on each run.
@@ -38,7 +39,7 @@ async function call(method, params, tries = 3) {
 async function pages(method, params, key) {
   const out = [];
   for (let page = 1, n = 1; page <= n; page++) {
-    const j = await call(method, { ...params, extras: 'date_taken,media,tags,url_z', per_page: '500', page: String(page) });
+    const j = await call(method, { ...params, extras: 'date_taken,media,tags,url_z,description', per_page: '500', page: String(page) });
     n = j[key].pages;
     out.push(...j[key].photo);
   }
@@ -55,6 +56,14 @@ const titleHit = (title, words) => words.some(w => title.toLowerCase().includes(
 const cleanTitle = t => {
   t = (t || '').trim();
   return /^(img|dsc|dscf|dscn|_mg|_dsc|p\d|untitled|photo|image)[\s_\-]*\d*/i.test(t) || /^[\d\s_\-.]+$/.test(t) ? '' : t.slice(0, 120);
+};
+
+// Flickr descriptions can hold HTML; keep plain text, first ~600 characters.
+const cleanCaption = d => {
+  const s = (d?._content || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+    .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return s.length > 600 ? s.slice(0, 597).trimEnd() + '…' : s;
 };
 
 // 1. Every public photo
@@ -142,7 +151,7 @@ console.log(`Camera details: fetched ${done} this run, ${stillMissing} still to 
 
 // 6. Write the site data
 await rm(new URL('site/data', root), { recursive: true, force: true });
-for (const d of ['years', 'sections', 'exif']) await mkdir(new URL(`site/data/${d}`, root), { recursive: true });
+for (const d of ['years', 'sections', 'exif', 'captions']) await mkdir(new URL(`site/data/${d}`, root), { recursive: true });
 
 const sectionMeta = [];
 for (const { cfg: s, ids } of sections) {
@@ -161,6 +170,9 @@ for (const [y, list] of Object.entries(years)) {
   const ex = {};
   for (const p of list) if (exif[p[0]]) ex[p[0]] = exif[p[0]];
   await writeFile(new URL(`site/data/exif/${y}.json`, root), JSON.stringify(ex));
+  const cap = {};
+  for (const p of list) { const c = cleanCaption(byId.get(p[0]).description); if (c) cap[p[0]] = c; }
+  await writeFile(new URL(`site/data/captions/${y}.json`, root), JSON.stringify(cap));
 }
 
 const pool = sorted.slice();

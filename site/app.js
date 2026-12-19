@@ -168,14 +168,17 @@
     const p = current[lbIndex];
     const sec = sectionName(p);
     const meta = el('div', { class: 'meta' });
+    const capt = el('div', { class: 'caption' });
     lbFig.replaceChildren(img(p, BIG, true), el('figcaption', { class: 'cap' },
       p[4] ? el('div', { class: 'title' }, p[4]) : '',
+      capt,
       el('div', {},
         sec ? el('a', { href: `#/s/${index.sections[p[5]].slug}` }, sec) : '', sec ? '  ·  ' : '',
         el('a', { href: `#/y/${p[3].slice(0, 7)}` }, niceDate(p[3])), '  ·  ',
         el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')),
       meta));
     exifLine(p).then(t => { if (current[lbIndex] === p) meta.textContent = t; });
+    getJSON(`data/captions/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => { if (current[lbIndex] === p) capt.textContent = all[p[0]] || ''; });
   }
   const step = d => { lbIndex = (lbIndex + d + current.length) % current.length; showLb(); };
   lb.querySelector('.lb-close').addEventListener('click', closeLb);
