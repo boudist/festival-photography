@@ -1,0 +1,36 @@
+name: Title tags (copy Flickr titles into tags)
+# Runs whenever title-tags/run.json changes. Edit "step" in that file to choose what happens:
+#   preview -> auth-start -> auth-finish (with "code") -> write (optionally with "limit").
+# Results are committed back to this branch with [skip ci] so they don't trigger another run.
+on:
+  push:
+    paths: ['title-tags/run.json']
+permissions:
+  contents: write
+concurrency:
+  group: title-tags
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-save --no-package-lock @anthropic-ai/sdk
+      - name: Run step from title-tags/run.json
+        run: node scripts/title-tags.mjs
+        env:
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add title-tags
+          git diff --cached --quiet && exit 0
+          git commit -m "Title tags: $(node -p "require('./title-tags/run.json').step") results [skip ci]"
+          git push || (git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
