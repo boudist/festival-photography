@@ -87,7 +87,7 @@ const cleanCaption = (d, title) => {
 
 // Tags shown on the site: skip machine tags, numbers and camera gear; only tags on 3+ photos get a page.
 const TAG_MIN = 3;
-const JUNK_TAG = /^(\d+|.{1,2}|.{31,}|.*[:=].*|(canon|nikon|eos|ef\d|sigma|tamron|leica|fuji|sony|olympus|lumix|iphone).*|\d+mm|\d+d(mark)?\w*|f\d.*|iso\d+|dslr|digital|photo|photos|photograph|photography|photographer|flickr|danielboud|boudist|dreadfuldan|uploadedbyflickr|instagramapp|square|squareformat|notfestival|autotagged)$/;
+const JUNK_TAG = /^(\d+|.{1,2}|.{31,}|.*[:=].*|(canon|nikon|eos|ef\d|sigma|tamron|leica|fuji|sony|olympus|lumix|iphone).*|\d+mm|\d+d(mark)?\w*|f\d.*|iso\d+|dslr|digital|photo|photos|photograph|photography|photographer|flickr|daniel|boud|danielboud|danielboudphotography|boudist|dreadfuldan|uploadedbyflickr|instagramapp|square|squareformat|notfestival|autotagged)$/;
 const showTags = p => [...new Set(tagsOf(p).filter(t => !JUNK_TAG.test(t)))];
 
 // 1. Every public photo
