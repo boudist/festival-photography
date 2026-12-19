@@ -19,7 +19,7 @@ const root = new URL('../', import.meta.url);
 const cfg = JSON.parse(await readFile(new URL('sections.json', root)));
 const USER = cfg.user_id;
 const POOL_SIZE = 2000;
-const EXIF_PER_RUN = Number(process.env.EXIF_PER_RUN || 2500);
+const EXIF_PER_RUN = Number(process.env.EXIF_PER_RUN || 3000);
 const excludeIds = new Set(cfg.exclude || []);
 
 async function call(method, params, tries = 3) {
@@ -124,7 +124,7 @@ for (const p of missing) {
     exif[p.id] = '';                                // hidden or missing: remember so we don't ask again
   }
   if (++done % 250 === 0) console.log(`Camera details: ${done}/${missing.length}`);
-  await new Promise(r => setTimeout(r, 1100));      // stay well under Flickr's 3,600 calls an hour
+  await new Promise(r => setTimeout(r, 900));       // stay under Flickr's 3,600 calls an hour
 }
 await mkdir(new URL('cache', root), { recursive: true });
 await writeFile(cacheUrl, JSON.stringify(exif));
