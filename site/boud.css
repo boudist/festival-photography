@@ -23,7 +23,7 @@ html.boud .intro { padding:64px var(--gap) 8px; font-family:"Bodoni Moda", serif
 html.boud .intro em { font-style:italic; color:var(--mute); }
 
 /* Festival strip: covers with names over them, scrolls sideways */
-html.boud .strip { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(200px,22vw,320px); gap:var(--tight); overflow-x:auto; padding:32px var(--gap) 0; scroll-snap-type:x mandatory; scrollbar-width:none; }
+html.boud .strip { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(200px,22vw,320px); gap:var(--tight); overflow-x:auto; padding:32px var(--gap) 0; scroll-snap-type:x proximity; scroll-padding-inline:var(--gap); scrollbar-width:none; }
 html.boud .strip a { position:relative; aspect-ratio:4/5; overflow:hidden; scroll-snap-align:start; background:#e9e4da; }
 html.boud .strip img { width:100%; height:100%; object-fit:cover; opacity:1; transition:transform .6s; }
 html.boud .strip a:hover img { transform:scale(1.04); }
