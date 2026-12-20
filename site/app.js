@@ -66,34 +66,24 @@
   const masonryOf = list => { const m = masonry(); m.add(cells(list)); return m.el; };
   const head = (title, right) => el('div', { class: 'section-head' }, el('h1', {}, title), right || '');
 
-  // Home: fresh random selection on every visit
+  // Home: intro line, festival strip, then a fresh random selection on every visit
   async function renderHome() {
     const pool = await getJSON('data/pool.json');
-    const boud = document.documentElement.classList.contains('boud');
-    let order = shuffle(pool), pos = 1;
-    // New look: lead with a landscape photo, since the hero is cropped wide
-    if (boud) { const i = order.findIndex(p => p[6] && p[6] < 0.8 && p[4]); if (i > 0) [order[0], order[i]] = [order[i], order[0]]; }
+    let order = shuffle(pool), pos = 0;
     current = [];
-    const hero = order[0];
-    current = [hero];
-    const heroImg = img(hero, BIG, true);
-    heroImg.addEventListener('click', () => openLb(0));
     const grid = masonry();
     const more = el('button', { class: 'more' }, 'More');
     const add = () => { grid.add(cells(order.slice(pos, pos + BATCH))); pos += BATCH; if (pos >= order.length) more.remove(); };
     more.addEventListener('click', add);
     add();
     const extra = [];
-    if (boud) {
+    {
       const years = Object.keys(index.years).sort();
       const fests = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
       extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals, gigs and parties.`),
         el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(coverOf(s), BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
     }
-    const heroCap = el('div', { class: 'cap' }, caption(hero));
-    if (boud && sectionName(hero)) heroCap.lastChild.textContent = `${sectionName(hero)}  ·  ${niceDate(hero[3])}`;
-    view.replaceChildren(
-      el('section', { class: 'hero' }, heroImg, heroCap), ...extra,
+    view.replaceChildren(...extra,
       head('From the archive', el('a', { href: '#/', onclick: e => { e.preventDefault(); route(); } }, 'Shuffle')),
       grid.el, el('div', { class: 'more-wrap' }, more));
   }

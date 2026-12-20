@@ -19,7 +19,7 @@ html.boud .hero .cap .title { color:#fff; font-family:"Bodoni Moda", serif; font
 html.boud .hero .cap span:not(.title) { font-size:14px; letter-spacing:.04em; }
 
 /* Intro line */
-html.boud .intro { padding:64px var(--gap) 8px; font-family:"Bodoni Moda", serif; font-size:clamp(15px,2.55vw,40px); line-height:1.2; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.boud .intro { padding:48px var(--gap) 8px; margin:0; font-family:"Bodoni Moda", serif; font-size:clamp(15px,2.55vw,40px); line-height:1.2; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.boud .intro em { font-style:italic; color:var(--mute); }
 
 /* Festival strip: covers with names over them, scrolls sideways */
