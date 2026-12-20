@@ -6,6 +6,15 @@
 <title>Festival Photography · Daniel Boud</title>
 <meta name="description" content="An archive of music festival photographs by Daniel Boud: Splendour in the Grass, Laneway, Big Day Out, Purple Sneakers and the crowds, 2005 onwards.">
 <link rel="stylesheet" href="style.css?v=dev">
+<script>
+  // Preview of the danielboud.com look: add ?look=boud to the address (remembered for this visit)
+  if (/look=boud/.test(location.search)) sessionStorage.look = 'boud';
+  if (/look=off/.test(location.search)) sessionStorage.removeItem('look');
+  if (sessionStorage.look === 'boud') {
+    document.documentElement.classList.add('boud');
+    document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&display=swap"><link rel="stylesheet" href="boud.css?v=dev">');
+  }
+</script>
 </head>
 <body>
 <header class="top">

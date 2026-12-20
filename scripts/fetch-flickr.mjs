@@ -225,4 +225,4 @@ console.log(`Done: ${sorted.length} photos, ${Object.keys(years).length} years, 
 // Cache-bust the CSS and JS so visitors get the latest version straight away
 const htmlUrl = new URL('site/index.html', root);
 const v = Date.now().toString(36);
-await writeFile(htmlUrl, (await readFile(htmlUrl, 'utf8')).replace(/(style\.css|app\.js)\?v=[\w]+/g, `$1?v=${v}`));
+await writeFile(htmlUrl, (await readFile(htmlUrl, 'utf8')).replace(/(style\.css|app\.js|boud\.css)\?v=[\w]+/g, `$1?v=${v}`));

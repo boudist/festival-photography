@@ -1,0 +1,47 @@
+/* Preview look, borrowed from danielboud.com: warm paper, Bodoni Moda headings, Almarai text, tight gutters.
+   Only active with ?look=boud in the address. */
+html.boud { --ink:#36302a; --mute:#8b8278; --line:#e2dcd0; --paper:#f6f3ec; --gap:clamp(16px,3vw,44px); --tight:3px; }
+html.boud, html.boud body { background:var(--paper); }
+html.boud body { font-family:Almarai, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size:15px; }
+html.boud .top { align-items:center; padding:22px var(--gap); border-bottom:1px solid var(--line); position:sticky; top:0; background:color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter:blur(8px); z-index:5; }
+html.boud .brand { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(26px,3.4vw,44px); line-height:1; letter-spacing:-.01em; }
+html.boud .brand .mute { font-family:Almarai, sans-serif; font-size:13px; letter-spacing:.02em; margin-left:6px; }
+html.boud .top nav { gap:4px 26px; }
+html.boud h1, html.boud .sub { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(22px,2.4vw,32px); color:var(--ink); }
+html.boud .section-head { padding:72px var(--gap) 24px; }
+
+/* Hero: full-width, cinematic, title over the photo */
+html.boud .hero { position:relative; padding:var(--gap) var(--gap) 0; }
+html.boud .hero img { width:100%; height:min(84vh, 62vw); max-height:none; object-fit:cover; }
+html.boud .hero .cap { position:absolute; left:calc(var(--gap) + 28px); bottom:24px; right:calc(var(--gap) + 28px); text-align:left; color:#fff; text-shadow:0 1px 18px rgba(0,0,0,.55); pointer-events:none; }
+html.boud .hero .cap .title { color:#fff; font-family:"Bodoni Moda", serif; font-size:clamp(28px,4.5vw,64px); line-height:1.05; margin-bottom:6px; }
+html.boud .hero .cap span:not(.title) { font-size:14px; letter-spacing:.04em; }
+
+/* Intro line */
+html.boud .intro { padding:64px var(--gap) 8px; font-family:"Bodoni Moda", serif; font-size:clamp(24px,3vw,40px); line-height:1.2; max-width:1100px; }
+html.boud .intro em { font-style:italic; color:var(--mute); }
+
+/* Festival strip: covers with names over them, scrolls sideways */
+html.boud .strip { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(200px,22vw,320px); gap:var(--tight); overflow-x:auto; padding:32px var(--gap) 0; scroll-snap-type:x mandatory; scrollbar-width:none; }
+html.boud .strip a { position:relative; aspect-ratio:4/5; overflow:hidden; scroll-snap-align:start; background:#e9e4da; }
+html.boud .strip img { width:100%; height:100%; object-fit:cover; opacity:1; transition:transform .6s; }
+html.boud .strip a:hover img { transform:scale(1.04); }
+html.boud .strip span { position:absolute; left:16px; right:16px; bottom:14px; color:#fff; font-family:"Bodoni Moda", serif; font-size:22px; line-height:1.1; text-shadow:0 1px 14px rgba(0,0,0,.6); }
+html.boud .strip small { display:block; font-family:Almarai, sans-serif; font-size:12px; margin-top:4px; opacity:.9; }
+
+/* Masonry: 3px gutters like danielboud.com; captions appear on hover */
+html.boud .masonry { gap:var(--tight); }
+html.boud .masonry .col { gap:var(--tight); }
+html.boud .masonry .cell { position:relative; }
+html.boud .masonry .frame { background:#e9e4da; }
+html.boud .masonry .cap { position:absolute; inset:auto 0 0 0; margin:0; padding:28px 12px 10px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.55)); opacity:0; transition:opacity .25s; pointer-events:none; }
+html.boud .masonry .cap .title { color:#fff; }
+html.boud .masonry .cell:hover .cap { opacity:1; }
+html.boud .covers.grid { gap:var(--tight); }
+
+html.boud .more { border-color:var(--ink); border-radius:999px; }
+html.boud .more:hover { background:var(--ink); color:var(--paper); }
+html.boud #lightbox { background:var(--paper); }
+html.boud .bar { background:#ebe6dc; }
+@media (max-width:600px) { html.boud .masonry { gap:var(--tight); } html.boud .masonry .col { gap:var(--tight); } html.boud .hero .cap .title { font-size:26px; } }
+@media (hover:none) { html.boud .masonry .cap { display:none; } }
