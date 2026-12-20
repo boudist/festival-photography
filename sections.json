@@ -172,8 +172,9 @@
       ]
     },
     {
-      "slug": "backstage-portraits",
-      "name": "Backstage / Portraits",
+      "slug": "people",
+      "name": "People",
+      "newest_first": true,
       "tags": [
         "backstage",
         "portrait",

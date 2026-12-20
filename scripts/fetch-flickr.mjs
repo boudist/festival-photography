@@ -188,7 +188,7 @@ for (const { cfg: s, ids } of sections) {
   const pickFrom = list.filter(p => p[4]).length >= 12 ? list.filter(p => p[4]) : list;
   const covers = [];
   for (let k = 0; k < Math.min(40, pickFrom.length); k++) covers.push(pickFrom[Math.random() * pickFrom.length | 0]);
-  sectionMeta.push({ slug: s.slug, name: s.name, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover, covers: [...new Set(covers)] });
+  sectionMeta.push({ slug: s.slug, name: s.name, newest: !!s.newest_first, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover, covers: [...new Set(covers)] });
   console.log(`${s.name}: ${list.length}`);
 }
 
