@@ -8,6 +8,7 @@ html.boud .brand { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(26px
 html.boud .brand .mute { font-family:Almarai, sans-serif; font-size:13px; letter-spacing:.02em; margin-left:6px; }
 html.boud .top nav { gap:4px 26px; }
 html.boud h1, html.boud .sub { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(22px,2.4vw,32px); color:var(--ink); }
+html.boud .jump { background:color-mix(in srgb, var(--paper) 92%, transparent); border-bottom:1px solid var(--line); }
 html.boud .section-head { padding:72px var(--gap) 24px; }
 
 /* Hero: full-width, cinematic, title over the photo */

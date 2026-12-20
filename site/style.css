@@ -10,6 +10,7 @@ h1, h2 { font-size:14px; font-weight:normal; margin:0; }
 :focus-visible { outline:1px solid var(--ink); outline-offset:3px; }
 
 .top, .bottom { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 24px; padding:24px var(--gap); }
+.top { position:sticky; top:0; z-index:5; background:rgba(255,255,255,.94); backdrop-filter:blur(8px); }
 .top nav { display:flex; flex-wrap:wrap; gap:4px 20px; }
 .top nav a.on { text-decoration:underline; text-underline-offset:4px; }
 .bottom { color:var(--mute); font-size:12px; margin-top:96px; }
@@ -36,7 +37,9 @@ h1, h2 { font-size:14px; font-weight:normal; margin:0; }
 main > .section-head:first-child { padding-top:32px; }
 .section-head a { text-decoration:underline; text-underline-offset:3px; }
 .sub { padding:56px var(--gap) 20px; color:var(--mute); }
-.jump { display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 var(--gap); color:var(--mute); }
+.jump { display:flex; flex-wrap:wrap; gap:6px 16px; padding:10px var(--gap); color:var(--mute); position:sticky; top:var(--top-h, 70px); z-index:4; background:rgba(255,255,255,.94); backdrop-filter:blur(8px); }
+.jump a:hover { color:var(--ink); }
+.sub, [id^="y"] { scroll-margin-top:calc(var(--top-h, 70px) + 56px); }
 
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:var(--gap); padding:0 var(--gap); }
 .cell { cursor:zoom-in; display:block; }

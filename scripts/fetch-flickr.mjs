@@ -182,7 +182,11 @@ for (const { cfg: s, ids } of sections) {
   const list = ids.map(id => records.get(id)).filter(Boolean).sort(byDate);
   await writeFile(new URL(`site/data/sections/${s.slug}.json`, root), JSON.stringify(list));
   const cover = (s.cover && records.get(s.cover)) || list[list.length >> 1];
-  sectionMeta.push({ slug: s.slug, name: s.name, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover });
+  // A random handful of photos for the cover, so the site can pick a different one on each visit
+  const pickFrom = list.filter(p => p[4]).length >= 12 ? list.filter(p => p[4]) : list;
+  const covers = [];
+  for (let k = 0; k < Math.min(40, pickFrom.length); k++) covers.push(pickFrom[Math.random() * pickFrom.length | 0]);
+  sectionMeta.push({ slug: s.slug, name: s.name, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover, covers: [...new Set(covers)] });
   console.log(`${s.name}: ${list.length}`);
 }
 

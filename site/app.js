@@ -88,7 +88,7 @@
       const years = Object.keys(index.years).sort();
       const fests = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
       extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals, `, el('em', {}, 'shuffled fresh every visit.')),
-        el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(s.cover, BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
+        el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(coverOf(s), BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
     }
     const heroCap = el('div', { class: 'cap' }, caption(hero));
     if (boud && sectionName(hero)) heroCap.lastChild.textContent = `${sectionName(hero)}  ·  ${niceDate(hero[3])}`;
@@ -103,10 +103,11 @@
     const list = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
     view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
       el('a', { class: 'cell', href: `#/s/${s.slug}` },
-        el('div', { class: 'frame' }, img(s.cover, THUMB)),
+        el('div', { class: 'frame' }, img(coverOf(s), THUMB)),
         el('div', { class: 'cap strong' }, s.name),
         el('div', { class: 'cap' }, `${span(s.years)} · ${s.count} photographs`)))));
   }
+  const coverOf = s => s.covers?.length ? s.covers[Math.random() * s.covers.length | 0] : s.cover;
   const span = ys => ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : (ys[0] || '');
 
   // One section, grouped by year
@@ -116,7 +117,7 @@
     const list = await getJSON(`data/sections/${slug}.json`);
     current = [];
     const parts = [head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count} photographs`))];
-    const jump = el('nav', { class: 'jump' }, ...s.years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); document.getElementById(`y${slug}-${y}`).scrollIntoView({ behavior: 'smooth' }); } }, y)));
+    const jump = el('nav', { class: 'jump' }, ...s.years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); document.getElementById(`y${slug}-${y}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, y)));
     if (s.years.length > 1) parts.push(jump);
     for (const y of s.years) {
       parts.push(el('h2', { class: 'sub', id: `y${slug}-${y}` }, y));
@@ -151,8 +152,9 @@
     current = [];
     const parts = [head(key.length > 4 ? monthName(key) : y, nav)];
     const months = [...new Set(list.map(p => p[3].slice(0, 7)))];
+    if (key.length === 4 && months.length > 1) parts.push(el('nav', { class: 'jump' }, ...months.map(m => el('a', { href: `#m${m}`, onclick: e => { e.preventDefault(); document.getElementById(`m${m}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
     for (const m of months) {
-      if (key.length === 4) parts.push(el('h2', { class: 'sub' }, el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1])));
+      if (key.length === 4) parts.push(el('h2', { class: 'sub', id: `m${m}` }, el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1])));
       parts.push(masonryOf(list.filter(p => p[3].startsWith(m))));
     }
     view.replaceChildren(...parts);
@@ -243,6 +245,10 @@
     else if (h.startsWith('y/')) renderYear(h.slice(2));
     else renderHome();
   }
+
+  // Keep the header height in a CSS variable so the year links can stick just below it
+  const topBar = document.querySelector('.top');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', topBar.offsetHeight + 'px')).observe(topBar);
 
   getJSON('data/index.json').then(d => { index = d; route(); window.addEventListener('hashchange', route); })
     .catch(() => { view.textContent = 'Could not load photographs.'; });
