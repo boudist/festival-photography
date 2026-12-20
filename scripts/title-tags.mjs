@@ -305,9 +305,32 @@ async function write() {
   console.log(`Done this run: ${n}. Total written: ${Object.keys(done).length} of ${Object.keys(plan).length}.`);
 }
 
+// Add the same tags to a hand-picked list of photos: run.json { "step": "add-tags", "tags": ["portrait"], "ids": [...] }
+async function addTags() {
+  const tok = unseal((await readFile(f('token.enc'), 'utf8')).trim());
+  const tags = (run.tags || []).map(t => String(t).trim()).filter(Boolean);
+  const ids = [...new Set((run.ids || []).map(String))];
+  if (!tags.length || !ids.length) throw new Error('add-tags needs "tags" and "ids"');
+  const log = await readJson('added.json', {});      // photo id -> tags added by this step
+  let ok = 0;
+  for (const id of ids) {
+    try {
+      await apiPost('flickr.photos.addTags', { photo_id: id, tags: tags.map(t => `"${t.replace(/"/g, '')}"`).join(' ') }, tok);
+      log[id] = [...new Set([...(log[id] || []), ...tags])];
+      ok++;
+    } catch (e) {
+      console.log(`${id}: ${e.message}`);
+      if (e.flickr === 98 || e.flickr === 99) throw e;
+    }
+    await new Promise(r => setTimeout(r, 1100));
+  }
+  await writeFile(f('added.json'), JSON.stringify(log, null, 1));
+  console.log(`Added ${tags.join(', ')} to ${ok} of ${ids.length} photos.`);
+}
+
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').href) {
   if (!KEY) { console.error('Set FLICKR_API_KEY'); process.exit(1); }
-  const steps = { preview, 'auth-start': authStart, 'auth-finish': authFinish, write };
+  const steps = { preview, 'auth-start': authStart, 'auth-finish': authFinish, write, 'add-tags': addTags };
   if (!steps[run.step]) throw new Error(`Unknown step "${run.step}"`);
   if (run.step !== 'preview' && !SECRET) throw new Error('Add the FLICKR_API_SECRET repo secret first');
   await steps[run.step]();
