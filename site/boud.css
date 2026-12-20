@@ -1,5 +1,5 @@
-/* Preview look, borrowed from danielboud.com: warm paper, Bodoni Moda headings, Almarai text, tight gutters.
-   Only active with ?look=boud in the address. */
+/* Look borrowed from danielboud.com: warm paper, Bodoni Moda headings, Almarai text, tight gutters.
+   Default since 2026-12-20 (remove class="boud" on <html> to go back to the plain look). */
 html.boud { --ink:#36302a; --mute:#8b8278; --line:#e2dcd0; --paper:#f6f3ec; --gap:clamp(16px,3vw,44px); --tight:3px; }
 html.boud, html.boud body { background:var(--paper); }
 html.boud body { font-family:Almarai, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size:15px; }
