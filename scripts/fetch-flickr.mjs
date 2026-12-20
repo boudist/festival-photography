@@ -55,7 +55,9 @@ const titleHit = (title, words) => words.some(w => title.toLowerCase().includes(
 // Camera filenames make poor titles, so hide them.
 const cleanTitle = t => {
   t = (t || '').trim();
-  return /^(img|dsc|dscf|dscn|_mg|_dsc|p\d|untitled|photo|image)[\s_\-]*\d*/i.test(t) || /^[\d\s_\-.]+$/.test(t) ? '' : t.slice(0, 120);
+  if (/^(img|dsc|dscf|dscn|_mg|_dsc|p\d|untitled|photo|image)[\s_\-]*\d*/i.test(t) || /^[\d\s_\-.]+$/.test(t)) return '';
+  // Drop frame numbers on the end ("Faker 042", "Pulp_12"); keep "Blink 182" and years
+  return t.replace(/(\s+0\d{1,3}|_\d{1,4})$/, '').slice(0, 120);
 };
 
 // Flickr descriptions can hold HTML; keep plain text, first ~600 characters.

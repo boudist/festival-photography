@@ -7,7 +7,7 @@
   const cache = {};
   let index = null, current = [], lbIndex = 0;
 
-  const getJSON = path => cache[path] ||= (window.__DATA?.[path] ? Promise.resolve(window.__DATA[path]) : fetch(path).then(r => r.json()));
+  const getJSON = path => cache[path] ||= (window.__DATA?.[path] ? Promise.resolve(window.__DATA[path]) : fetch(path, path === 'data/index.json' ? { cache: 'no-cache' } : {}).then(r => r.json()));
   const url = (p, size) => `https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}${size ? '_' + size : ''}.jpg`;
   const flickrLink = p => `https://www.flickr.com/photos/${FLICKR_USER}/${p[0]}/`;
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -87,7 +87,7 @@
     if (boud) {
       const years = Object.keys(index.years).sort();
       const fests = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
-      extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals, `, el('em', {}, 'shuffled fresh every visit.')),
+      extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals. `, el('em', {}, 'Shuffled fresh every visit.')),
         el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(coverOf(s), BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
     }
     const heroCap = el('div', { class: 'cap' }, caption(hero));
