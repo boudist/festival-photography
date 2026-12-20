@@ -79,7 +79,7 @@
     const extra = [];
     {
       const years = Object.keys(index.years).sort();
-      const fests = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
+      const fests = index.sections;
       extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals, gigs and parties.`),
         el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(coverOf(s), BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
     }
@@ -90,7 +90,7 @@
 
   // Festivals & series: covers
   function renderSections() {
-    const list = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
+    const list = index.sections.filter(s => !['crowds', 'people'].includes(s.slug));
     view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
       el('a', { class: 'cell', href: `#/s/${s.slug}` },
         el('div', { class: 'frame' }, img(coverOf(s), THUMB)),
@@ -102,14 +102,17 @@
 
   // One section, grouped by year
   async function renderSection(slug) {
+    if (slug === 'backstage-portraits') { location.replace('#/s/people'); return; }   // old address
     const s = index.sections.find(x => x.slug === slug);
     if (!s) return renderSections();
-    const list = await getJSON(`data/sections/${slug}.json`);
+    let list = await getJSON(`data/sections/${slug}.json`);
+    const years = s.newest ? s.years.slice().reverse() : s.years;
+    if (s.newest) list = list.slice().reverse();
     current = [];
     const parts = [head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count} photographs`))];
-    const jump = el('nav', { class: 'jump' }, ...s.years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); document.getElementById(`y${slug}-${y}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, y)));
+    const jump = el('nav', { class: 'jump' }, ...years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); document.getElementById(`y${slug}-${y}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, y)));
     if (s.years.length > 1) parts.push(jump);
-    for (const y of s.years) {
+    for (const y of years) {
       parts.push(el('h2', { class: 'sub', id: `y${slug}-${y}` }, y));
       parts.push(masonryOf(list.filter(p => p[3].startsWith(y))));
     }
@@ -223,7 +226,7 @@
   function route() {
     closeLb();
     const h = location.hash.replace(/^#\/?/, '');
-    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/backstage') ? 's/backstage-portraits' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h;
+    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
     window.scrollTo(0, 0);
     if (h === 'festivals') renderSections();
