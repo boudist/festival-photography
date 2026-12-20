@@ -87,7 +87,7 @@
     if (boud) {
       const years = Object.keys(index.years).sort();
       const fests = index.sections.filter(s => !['crowds', 'backstage-portraits'].includes(s.slug));
-      extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals. `, el('em', {}, 'Shuffled fresh every visit.')),
+      extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals, gigs and parties.`),
         el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(coverOf(s), BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
     }
     const heroCap = el('div', { class: 'cap' }, caption(hero));
