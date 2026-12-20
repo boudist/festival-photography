@@ -175,6 +175,49 @@
       grid.el, el('div', { class: 'more-wrap' }, more));
   }
 
+  // Private tick-list (not in the menu): 2012–2016 photos not yet in People, likely portraits first.
+  // Tap to select; selections are kept in this browser; "Copy list" copies the photo ids.
+  async function renderPick() {
+    const KEY = 'pick-people';
+    const sel = new Set(JSON.parse(localStorage[KEY] || '[]'));
+    const ppl = new Set((await getJSON('data/sections/people.json')).map(p => p[0]));
+    const rx = /portrait|studio|backstage|interview|headshot|promo|press|offstage|band ?shot|posed/i;
+    const likely = [], rest = [];
+    for (const y of ['2012', '2013', '2014', '2015', '2016']) {
+      if (!index.years[y]) continue;
+      const [list, tags, caps] = await Promise.all(['years', 'tags', 'captions'].map(d => getJSON(`data/${d}/${y}.json`).catch(() => ({}))));
+      for (const p of list) {
+        if (ppl.has(p[0])) continue;
+        (rx.test(`${p[4]} ${(tags[p[0]] || []).join(' ')} ${caps[p[0]] || ''}`) ? likely : rest).push(p);
+      }
+    }
+    const count = el('span', {});
+    const save = () => { localStorage[KEY] = JSON.stringify([...sel]); count.textContent = `${sel.size} selected`; };
+    const copy = el('button', { class: 'more', onclick: async () => {
+      await navigator.clipboard.writeText([...sel].join(','));
+      copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy list', 1500);
+    } }, 'Copy list');
+    const clear = el('button', { class: 'mute', onclick: () => { if (sel.size) { sel.clear(); save(); view.querySelectorAll('.pick .on').forEach(n => n.classList.remove('on')); } } }, 'Clear');
+    const tile = p => {
+      const t = el('button', { class: 'tile' + (sel.has(p[0]) ? ' on' : ''), title: `${p[4] || ''} ${niceDate(p[3])}`.trim() }, img(p, ['q', 'n', '']));
+      t.addEventListener('click', () => { sel.has(p[0]) ? sel.delete(p[0]) : sel.add(p[0]); t.classList.toggle('on'); save(); });
+      return t;
+    };
+    const groups = list => {
+      const out = [], byM = {};
+      for (const p of list) (byM[p[3].slice(0, 7)] ||= []).push(p);
+      for (const m of Object.keys(byM).sort().reverse()) out.push(el('h2', { class: 'sub' }, `${monthName(m)} · ${byM[m].length}`), el('div', { class: 'pick' }, ...byM[m].map(tile)));
+      return out;
+    };
+    save();
+    view.replaceChildren(
+      head('People shortlist, 2012–2016', el('span', { class: 'mute' }, `${likely.length + rest.length} photos not yet in People`)),
+      el('p', { class: 'pick-help' }, 'Tap every photo that should be in People. Your picks are saved in this browser. When you are done, press Copy list and paste it to Claude.'),
+      el('h2', { class: 'sub' }, `Most likely (${likely.length})`), el('div', { class: 'pick' }, ...likely.map(tile)),
+      el('h2', { class: 'sub' }, `Everything else (${rest.length})`), ...groups(rest),
+      el('div', { class: 'pick-bar' }, count, clear, copy));
+  }
+
   function renderInfo() {
     view.replaceChildren(el('section', { class: 'info' },
       el('p', {}, 'Twenty years of music festivals, club nights and the crowds who make them. Photographs by Daniel Boud, a Sydney photographer working in live music and the performing arts.'),
@@ -233,6 +276,7 @@
     else if (h === 'archive') renderArchive();
     else if (h === 'info') renderInfo();
     else if (h === 'tags') renderTags();
+    else if (h === 'pick') renderPick();
     else if (h.startsWith('t/')) renderTag(decodeURIComponent(h.slice(2)).replace(/[^a-z0-9]/g, ''));
     else if (h.startsWith('s/')) renderSection(h.slice(2));
     else if (h.startsWith('y/')) renderYear(h.slice(2));
