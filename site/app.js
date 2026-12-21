@@ -175,6 +175,59 @@
       grid.el, el('div', { class: 'more-wrap' }, more));
   }
 
+  // Search: runs in the browser. The index (data/search.json) and MiniSearch load the first time Search opens.
+  // Search row: [id, server, secret, date, title, sectionIndex, ratio, "tags · caption"]
+  let searchReady = null;
+  const loadSearch = () => searchReady ||= Promise.all([
+    new Promise((ok, fail) => { const sc = el('script', { src: 'vendor/minisearch.min.js' }); sc.addEventListener('load', ok); sc.addEventListener('error', fail); document.head.append(sc); }),
+    getJSON('data/search.json')
+  ]).then(([, rows]) => {
+    const ms = new MiniSearch({
+      idField: 'i', fields: ['title', 'sec', 'text', 'when'],
+      searchOptions: { prefix: true, fuzzy: 0.2, combineWith: 'AND', boost: { title: 3, sec: 2 } }
+    });
+    ms.addAll(rows.map((p, i) => ({ i, title: p[4], sec: sectionName(p), text: p[7] || '', when: `${p[3].slice(0, 4)} ${MONTHS[+p[3].slice(5, 7) - 1]}` })));
+    return { ms, rows };
+  });
+
+  async function renderSearch(q0) {
+    current = [];
+    const input = el('input', { type: 'search', class: 'search-box', placeholder: 'Search artists, festivals, places, years…', 'aria-label': 'Search', autocomplete: 'off', spellcheck: 'false' });
+    input.value = q0;
+    const years = Object.keys(index.years).sort().reverse();
+    const fest = el('select', { 'aria-label': 'Festival' }, el('option', { value: '' }, 'All festivals'), ...index.sections.map((s, i) => el('option', { value: String(i) }, s.name)));
+    const year = el('select', { 'aria-label': 'Year' }, el('option', { value: '' }, 'All years'), ...years.map(y => el('option', { value: y }, y)));
+    const status = el('p', { class: 'mute search-status' }, 'Loading the archive…');
+    const results = el('div', {});
+    view.replaceChildren(head('Search'), el('div', { class: 'search-bar' }, input, fest, year), status, results);
+    input.focus();
+    const { ms, rows } = await loadSearch();
+    let timer = 0;
+    const run = () => {
+      const q = input.value.trim(), f = fest.value, y = year.value;
+      history.replaceState(null, '', `#/search${q ? '/' + encodeURIComponent(q) : ''}`);
+      const keep = p => (f === '' || String(p[5]) === f) && (y === '' || p[3].startsWith(y));
+      let list;
+      if (q) list = ms.search(q).map(r => rows[r.id]).filter(keep);
+      else if (f || y) list = rows.filter(keep).reverse();
+      else { status.textContent = `Search ${rows.length.toLocaleString()} photographs by artist, festival, place, tag or year.`; results.replaceChildren(); return; }
+      status.textContent = list.length ? `${list.length.toLocaleString()} photograph${list.length === 1 ? '' : 's'}` : 'Nothing found. Try fewer words, or a different spelling.';
+      current = [];
+      let pos = 0;
+      const grid = masonry();
+      const more = el('button', { class: 'more' }, 'More');
+      const add = () => { grid.add(cells(list.slice(pos, pos + BATCH * 2))); pos += BATCH * 2; if (pos >= list.length) more.remove(); };
+      more.addEventListener('click', add);
+      add();
+      results.replaceChildren(grid.el, list.length > BATCH * 2 ? el('div', { class: 'more-wrap' }, more) : '');
+    };
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 180); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); run(); input.blur(); } });
+    fest.addEventListener('change', run);
+    year.addEventListener('change', run);
+    run();
+  }
+
   // Private tick-list (not in the menu): 2012–2016 photos not yet in People, likely portraits first.
   // Tap to select; selections are kept in this browser; "Copy list" copies the photo ids.
   async function renderPick() {
@@ -269,7 +322,7 @@
   function route() {
     closeLb();
     const h = location.hash.replace(/^#\/?/, '');
-    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h;
+    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h.startsWith('search') ? 'search' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
     window.scrollTo(0, 0);
     if (h === 'festivals') renderSections();
@@ -277,6 +330,7 @@
     else if (h === 'info') renderInfo();
     else if (h === 'tags') renderTags();
     else if (h === 'pick') renderPick();
+    else if (h === 'search' || h.startsWith('search/')) renderSearch(decodeURIComponent(h.slice(7)));
     else if (h.startsWith('t/')) renderTag(decodeURIComponent(h.slice(2)).replace(/[^a-z0-9]/g, ''));
     else if (h.startsWith('s/')) renderSection(h.slice(2));
     else if (h.startsWith('y/')) renderYear(h.slice(2));

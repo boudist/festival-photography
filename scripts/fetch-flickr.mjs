@@ -220,6 +220,17 @@ console.log(`Tags with their own page: ${tagPhotos.size}`);
 console.log(`Caption lines hidden: ${[...removed.values()].reduce((a, b) => a + b, 0)}. Most common:`);
 for (const [k, n] of [...removed].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${n}× ${k}`);
 
+// Search index: each photo record plus its searchable words (tags, then the start of the caption).
+// Downloaded only when someone opens Search.
+{
+  const capOf = {};
+  for (const y of Object.keys(years)) Object.assign(capOf, JSON.parse(await readFile(new URL(`site/data/captions/${y}.json`, root), 'utf8')));
+  const rows = sorted.map(p => [...p, [showTags(byId.get(p[0])).join(' '), (capOf[p[0]] || '').replace(/\s+/g, ' ').slice(0, 240)].filter(Boolean).join(' · ')]);
+  const json = JSON.stringify(rows);
+  await writeFile(new URL('site/data/search.json', root), json);
+  console.log(`Search index: ${rows.length} photos, ${(json.length / 1024).toFixed(0)} KB before compression`);
+}
+
 const pool = sorted.slice();
 for (let i = pool.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
 await writeFile(new URL('site/data/pool.json', root), JSON.stringify(pool.slice(0, POOL_SIZE)));
