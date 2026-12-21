@@ -13,6 +13,7 @@
 // Camera details are slow to fetch (one call per photo), so they're cached in cache/exif.json
 // and filled in a few thousand at a time on each run.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 
 const KEY = process.env.FLICKR_API_KEY;
 if (!KEY) { console.error('Set FLICKR_API_KEY'); process.exit(1); }
@@ -225,10 +226,17 @@ for (const [k, n] of [...removed].sort((a, b) => b[1] - a[1]).slice(0, 25)) cons
 {
   const capOf = {};
   for (const y of Object.keys(years)) Object.assign(capOf, JSON.parse(await readFile(new URL(`site/data/captions/${y}.json`, root), 'utf8')));
-  const rows = sorted.map(p => [...p, [showTags(byId.get(p[0])).join(' '), (capOf[p[0]] || '').replace(/\s+/g, ' ').slice(0, 240)].filter(Boolean).join(' · ')]);
+  // Leave out words nearly every photo has, and tags already in the title or festival name, to keep the file small
+  const COMMON = new Set(['australia', 'nsw', 'vic', 'qld', 'festival', 'musicfestival', 'music', 'livemusic', 'gig', 'concert', 'live', 'band', 'artist', 'onfestivalsite']);
+  const words = p => {
+    const known = norm(`${p[4]} ${p[5] >= 0 ? sections[p[5]].cfg.name : ''}`);
+    const tags = showTags(byId.get(p[0])).filter(t => !COMMON.has(t) && !known.includes(t));
+    return [tags.join(' '), (capOf[p[0]] || '').replace(/\s+/g, ' ').slice(0, 160)].filter(Boolean).join(' · ');
+  };
+  const rows = sorted.map(p => [...p, words(p)]);
   const json = JSON.stringify(rows);
   await writeFile(new URL('site/data/search.json', root), json);
-  console.log(`Search index: ${rows.length} photos, ${(json.length / 1024).toFixed(0)} KB before compression`);
+  console.log(`Search index: ${rows.length} photos, ${(json.length / 1024).toFixed(0)} KB, about ${(gzipSync(json).length / 1024).toFixed(0)} KB to download`);
 }
 
 const pool = sorted.slice();
