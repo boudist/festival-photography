@@ -101,11 +101,12 @@
   const span = ys => ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : (ys[0] || '');
 
   // One section, grouped by year
-  // Long pages (over 600 photos): only the first group is open; the rest are headings with a count.
+  // Long pages (over 800 photos): groups stay open until about 800 photos are showing; the rest are headings with a count.
   // A group's photos are built the first time it opens. Jump links open the group they point to.
-  const LONG_PAGE = 600;
+  const LONG_PAGE = 800;
   function grouped(groups, big) {
     const parts = [];
+    let shown = 0;
     groups.forEach((g, n) => {
       const box = el('div', {});
       let built = false;
@@ -117,7 +118,9 @@
         btn.addEventListener('click', () => open(btn.getAttribute('aria-expanded') !== 'true'));
         h.replaceChildren(btn);
         h.open = () => open(true);
-        open(n === 0);
+        const first = n === 0 || shown + g.list.length <= LONG_PAGE;
+        if (first) shown += g.list.length;
+        open(first);
       } else build();
       parts.push(h, box);
     });
