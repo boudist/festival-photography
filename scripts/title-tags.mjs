@@ -309,8 +309,24 @@ async function write() {
 async function addTags() {
   const tok = unseal((await readFile(f('token.enc'), 'utf8')).trim());
   const tags = (run.tags || []).map(t => String(t).trim()).filter(Boolean);
-  const ids = [...new Set((run.ids || []).map(String))];
-  if (!tags.length || !ids.length) throw new Error('add-tags needs "tags" and "ids"');
+  let ids = [...new Set((run.ids || []).map(String))];
+  // Or pick photos by a phrase in the title or description: run.json { "match": "sydney opera house" }
+  if (run.match) {
+    const phrase = String(run.match).toLowerCase().replace(/\s+/g, ' ');
+    const want = tags.map(norm);
+    for (let page = 1, n = 1; page <= n; page++) {
+      const j = await call('flickr.people.getPublicPhotos', { user_id: USER, extras: 'tags,description', per_page: '500', page: String(page) });
+      n = j.photos.pages;
+      for (const p of j.photos.photo) {
+        const text = `${p.title} ${(p.description?._content || '').replace(/<[^>]+>/g, ' ')}`.toLowerCase().replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+        const has = (p.tags || '').split(' ');
+        if (text.includes(phrase) && !want.every(t => has.includes(t))) ids.push(p.id);
+      }
+    }
+    ids = [...new Set(ids)];
+    console.log(`Photos with "${run.match}" in the title or description, not yet tagged: ${ids.length}`);
+  }
+  if (!tags.length || !ids.length) { console.log('add-tags: nothing to do'); return; }
   const log = await readJson('added.json', {});      // photo id -> tags added by this step
   let ok = 0;
   for (const id of ids) {
