@@ -6,7 +6,7 @@
 //   { "step": "scan-private" }  the same for photos that aren't public, using the saved Flickr sign-in.
 //                          This repo is public, so the results are saved only encrypted (private.enc), readable
 //                          with a key kept outside the repo, and nothing about the photos is logged.
-//   { "step": "verify" }   compares the likely pairs closely; see verify.py.
+//   { "step": "verify" }   compares the likely pairs closely (verify.py) and gets the size of every original.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHmac, createHash, createCipheriv, createDecipheriv, publicEncrypt, randomBytes } from 'node:crypto';
@@ -162,6 +162,16 @@ async function scanPrivate() {
   console.log('Private scan saved, encrypted');
 }
 
+// Flickr only shows an original's true size to its owner, so this uses the sign-in too.
+async function originals() {
+  quiet = true;
+  token = openToken(await readFile(process.env.TOKEN_FILE, 'utf8'));
+  const all = await pages('flickr.people.getPhotos', { user_id: USER, extras: 'o_dims,url_o,original_format' }, 'photos');
+  await seal('originals.enc', gzipSync(JSON.stringify(Object.fromEntries(all.map(p => [p.id, [+p.o_width || +p.width_o || 0, +p.o_height || +p.height_o || 0, p.originalformat || '']])))));
+  console.log('Original sizes saved, encrypted');
+}
+
 if (run.step === 'scan') await scan();
-else if (run.step === 'scan-private') await scanPrivate().catch(e => { console.error('Private scan failed:', e.flickr ? e.message : e.name); process.exit(1); });
+else if (run.step === 'scan-private' || run.step === 'verify')
+  await (run.step === 'verify' ? originals() : scanPrivate()).catch(e => { console.error('Failed:', e.flickr ? e.message : e.name); process.exit(1); });
 else throw new Error('Unknown step: ' + run.step);

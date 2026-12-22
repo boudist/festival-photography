@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 HERE = Path(__file__).parent
 PAD = 4 * 1024 * 1024
 LONG_SIDE = 1000
-THUMB = 440
+THUMB = 400
 TILES = 8
 
 
@@ -134,9 +134,15 @@ def main():
     paths = [(folder / f'{a}.jpg', folder / f'{b}.jpg') for a, b in pairs]
     with ProcessPoolExecutor() as pool:
         results = list(pool.map(compare, paths, chunksize=8))
-    wanted = {i for pair, r in zip(pairs, results) if r and r.get('alike', 0) > 0.85 and r['inliers'] >= 15 for i in pair}
-    thumbs = {i: thumbnail(folder / f'{i}.jpg') for i in wanted}
-    seal('verified.enc', gzip.compress(json.dumps({'pairs': pairs, 'results': results, 'thumbs': thumbs}).encode()))
+    seal('verified.enc', gzip.compress(json.dumps({'pairs': pairs, 'results': results}).encode()))
+
+    def close(r):
+        return r and r['inliers'] >= 12 and r.get('alike', 0) > 0.95 and r.get('tiles', [0, 0, 1])[2] > 0.8
+
+    wanted = sorted({i for pair, r in zip(pairs, results) if close(r) for i in pair})
+    for n in range(0, len(wanted), 1500):      # in parts, as GitHub refuses files over 100 MB
+        thumbs = {i: thumbnail(folder / f'{i}.jpg') for i in wanted[n:n + 1500]}
+        seal(f'thumbs-{n // 1500}.enc', gzip.compress(json.dumps(thumbs).encode()))
     print('Comparison saved, encrypted')
 
 
