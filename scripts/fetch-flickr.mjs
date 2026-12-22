@@ -128,6 +128,9 @@ for (const s of cfg.sections) {
   const ids = new Set(all.filter(p => hasTag(p, rules) || (words.length && titleHit(p.title || '', words))).map(p => p.id));
   const notWords = (s.exclude_title_keywords || []).map(w => w.toLowerCase());
   for (const a of s.albums || []) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
+  // album_keywords: every album whose title contains one of these words
+  const albumWords = (s.album_keywords || []).map(w => w.toLowerCase());
+  if (albumWords.length) for (const set of sets.filter(x => titleHit(x.title._content, albumWords))) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
   if (notWords.length) for (const id of [...ids]) if (titleHit(byId.get(id)?.title || '', notWords)) ids.delete(id);
   // skip_earlier_sections: leave out photos already in a section above (e.g. festival shots tagged livemusic stay out of Gigs)
   if (s.skip_earlier_sections) {
@@ -139,7 +142,8 @@ for (const s of cfg.sections) {
   if (!s.festival_only) for (const id of ids) inNormalSection.add(id);
   found.push({ s, ids });
 }
-const isFestival = p => !hasTag(p, excludeTags) && (baseFestival(p) || inNormalSection.has(p.id));
+const excludeTitles = (cfg.exclude_title_keywords || []).map(w => w.toLowerCase());
+const isFestival = p => !hasTag(p, excludeTags) && !titleHit(p.title || '', excludeTitles) && (baseFestival(p) || inNormalSection.has(p.id));
 for (const { s, ids } of found) {
   const kept = [...ids].filter(id => isFestival(byId.get(id)));
   if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }

@@ -59,3 +59,8 @@ All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub 
 - **Gigs**: albums such as Live Music and Bands, MTV The Lair, Live at the Chapel, The Annandale; venue tags `metrotheatre`, `enmoretheatre`, `lunaparkbigtop`, `liveatthechapel`; titles containing "live at", "concert" or listed artist names.
 - **Parties & Awards**: Modular Christmas Party, MTV and ARIA awards, SMAC Awards, Party Shots.
 - To add more: tag photos `livemusic` or `concert` and they go into Gigs (unless they're already in a festival section), or put "live at" in the title.
+
+## More festival sections (added 2026-12-23)
+- **V Festival** (`vfestival`, `vfest`), **Sound Relief** (`soundrelief`), **Come Together** (`cometogether`), **The Great Escape** (`greatescape`, `thegreatescape`, `tge07`), each also from albums with that name in the title.
+- **More festivals**: Good Vibrations, Sydney Writers Festival, Days Like This, Essential, Live Earth, Summer Sounds in the Domain, Tropfest.
+- Titles containing "Yoga in the Concert Hall" are always left out.

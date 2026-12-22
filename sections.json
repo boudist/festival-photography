@@ -172,6 +172,73 @@
       ]
     },
     {
+      "slug": "v-festival",
+      "name": "V Festival",
+      "tags": [
+        "vfestival",
+        "vfest"
+      ],
+      "album_keywords": [
+        "v festival"
+      ]
+    },
+    {
+      "slug": "sound-relief",
+      "name": "Sound Relief",
+      "tags": [
+        "soundrelief"
+      ],
+      "album_keywords": [
+        "sound relief"
+      ]
+    },
+    {
+      "slug": "come-together",
+      "name": "Come Together",
+      "tags": [
+        "cometogether"
+      ],
+      "album_keywords": [
+        "come together"
+      ]
+    },
+    {
+      "slug": "great-escape",
+      "name": "The Great Escape",
+      "tags": [
+        "greatescape",
+        "thegreatescape",
+        "tge07"
+      ],
+      "album_keywords": [
+        "great escape"
+      ]
+    },
+    {
+      "slug": "more-festivals",
+      "name": "More festivals",
+      "tags": [
+        "goodvibrations",
+        "goodvibes",
+        "sydneywritersfestival",
+        "writersfestival",
+        "dayslikethis",
+        "essentialfestival",
+        "liveearth",
+        "summersoundsinthedomain",
+        "tropfest"
+      ],
+      "album_keywords": [
+        "good vibrations",
+        "days like this",
+        "essential festival",
+        "live earth",
+        "tropfest",
+        "writers festival",
+        "summer sounds"
+      ]
+    },
+    {
       "slug": "gigs",
       "name": "Gigs",
       "newest_first": true,
@@ -304,5 +371,8 @@
       "albums": []
     }
   ],
-  "exclude": []
+  "exclude": [],
+  "exclude_title_keywords": [
+    "yoga in the concert hall"
+  ]
 }
