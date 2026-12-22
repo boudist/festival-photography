@@ -1,0 +1,17 @@
+name: Report left-out photos
+# Manual only: lists the Flickr photos the festival filter leaves out, grouped by album, tag and title.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/fetch-flickr.mjs
+        env:
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          REPORT: '1'

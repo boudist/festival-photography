@@ -143,6 +143,40 @@ const why = { tag: 0, album: 0, section: 0 };
 for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
 console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);
 
+// REPORT=1: list what the filter leaves out (by album, tag, title words), then stop without building the site
+if (process.env.REPORT) {
+  const kept = new Set(keep.map(p => p.id));
+  const out = all.filter(p => !kept.has(p.id));
+  const MUSIC = /\b(live|gig|gigs|concert|band|tour|stage|perform|performs|performing|music|dj|club|show|launch|enmore|metro|hordern|annandale|oxford ?art ?factory|oaf|factory theatre|opera house|chinese laundry|goodgod|beresford|forum|tivoli|corner hotel|hi-?fi|vanguard|lansdowne|manning bar|roundhouse|bowl|domain|arena|entertainment centre|town hall|state theatre|basement|spectrum|gaelic|zanzibar|world bar|cherry bar)\b/i;
+  const top = (m, n = 60) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
+  const tagCount = new Map(), wordCount = new Map();
+  let music = 0;
+  for (const p of out) {
+    for (const t of tagsOf(p)) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+    const w = cleanTitle(p.title).replace(/\s+\d+$/, '').trim();
+    if (w) wordCount.set(w, (wordCount.get(w) || 0) + 1);
+    if (MUSIC.test(`${p.title} ${p.tags} ${p.description?._content || ''}`)) music++;
+  }
+  console.log(`\n=== REPORT: ${out.length} photos left out; ${music} mention music/live/venue words ===`);
+  console.log('\n--- Albums (left-out photos in each) ---');
+  const rows = [];
+  for (const set of sets) {
+    const ids = (await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')).map(p => p.id).filter(id => byId.has(id));
+    const o = ids.filter(id => !kept.has(id));
+    if (!o.length) continue;
+    const m = o.filter(id => { const p = byId.get(id); return MUSIC.test(`${p.title} ${p.tags} ${p.description?._content || ''} ${set.title._content}`); }).length;
+    rows.push([o.length, m, ids.length - o.length, set.id, set.title._content, byId.get(o[0]).datetaken.slice(0, 7)]);
+  }
+  rows.sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+  for (const r of rows.slice(0, 150)) console.log(`ALBUM ${r[0]} out (${r[1]} music, ${r[2]} already in) | ${r[5]} | ${r[3]} | ${r[4]}`);
+  console.log(`Albums with left-out photos: ${rows.length}`);
+  console.log('\n--- Top tags on left-out photos ---');
+  console.log(top(tagCount, 150).map(([t, n]) => `${t}:${n}`).join(' '));
+  console.log('\n--- Most repeated titles on left-out photos ---');
+  console.log(top(wordCount, 120).map(([t, n]) => `${t} (${n})`).join(' | '));
+  process.exit(0);
+}
+
 const rec = p => [p.id, String(p.server), p.secret, p.datetaken.slice(0, 10), cleanTitle(p.title), sectionOf.has(p.id) ? sectionOf.get(p.id) : -1, p.width_z && p.height_z ? +(p.height_z / p.width_z).toFixed(3) : 0.667];
 const byDate = (a, b) => a[3].localeCompare(b[3]) || a[0].localeCompare(b[0]);
 const records = new Map(keep.map(p => [p.id, rec(p)]));
