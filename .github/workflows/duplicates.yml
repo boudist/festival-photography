@@ -1,0 +1,30 @@
+name: Find duplicate Flickr photos (read-only)
+# Runs whenever duplicates/run.json changes. See duplicates/scan.mjs. It has no Flickr sign-in, so it can't change photos.
+on:
+  push:
+    paths: ['duplicates/run.json']
+permissions:
+  contents: write
+concurrency:
+  group: duplicates
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-save --no-package-lock sharp@0.33
+      - run: node duplicates/scan.mjs
+        env:
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+      - name: Save results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add duplicates
+          git diff --cached --quiet && exit 0
+          git commit -m "Duplicate photos: $(node -p "require('./duplicates/run.json').step") results [skip ci]"
+          git push || (git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
