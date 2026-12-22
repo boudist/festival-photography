@@ -53,3 +53,9 @@ All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub 
 - Each photo's Flickr tags show in the full-screen view, linking to a page of every photo with that tag (site.com/#/t/tagname). All tags: #/tags.
 - Only tags on 3 or more festival photos get a page.
 - Hidden: machine tags (geo:…), plain numbers, camera gear (canon, 5dmarkii, 70200mm…), and admin tags like notfestival or autotagged.
+
+## Gigs and Parties & Awards (added 2026-12-22)
+- These two sections bring in non-festival photos. Anything in them is shown on the site, unless it has an exclude tag.
+- **Gigs**: albums such as Live Music and Bands, MTV The Lair, Live at the Chapel, The Annandale; venue tags `metrotheatre`, `enmoretheatre`, `lunaparkbigtop`, `liveatthechapel`; titles containing "live at", "concert" or listed artist names.
+- **Parties & Awards**: Modular Christmas Party, MTV and ARIA awards, SMAC Awards, Party Shots.
+- To add more: tag photos `livemusic` or `concert` (they join the site) or ask Claude to add a tag or album to a section.

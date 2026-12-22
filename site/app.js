@@ -90,7 +90,7 @@
 
   // Festivals & series: covers
   function renderSections() {
-    const list = index.sections.filter(s => !['crowds', 'people'].includes(s.slug));
+    const list = index.sections.filter(s => !['crowds', 'people', 'gigs', 'parties-awards'].includes(s.slug));
     view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
       el('a', { class: 'cell', href: `#/s/${s.slug}` },
         el('div', { class: 'frame' }, img(coverOf(s), THUMB)),
@@ -322,7 +322,7 @@
   function route() {
     closeLb();
     const h = location.hash.replace(/^#\/?/, '');
-    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h.startsWith('search') ? 'search' : h;
+    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/gigs') ? 's/gigs' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h.startsWith('search') ? 'search' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
     window.scrollTo(0, 0);
     if (h === 'festivals') renderSections();

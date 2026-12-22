@@ -124,7 +124,8 @@ const inNormalSection = new Set();
 const found = [];
 for (const s of cfg.sections) {
   const rules = (s.tags || []).map(norm);
-  const ids = new Set(all.filter(p => hasTag(p, rules)).map(p => p.id));
+  const words = (s.title_keywords || []).map(w => w.toLowerCase());
+  const ids = new Set(all.filter(p => hasTag(p, rules) || (words.length && titleHit(p.title || '', words))).map(p => p.id));
   for (const a of s.albums || []) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
   if (!s.festival_only) for (const id of ids) inNormalSection.add(id);
   found.push({ s, ids });
