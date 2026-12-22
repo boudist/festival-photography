@@ -101,6 +101,30 @@
   const span = ys => ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : (ys[0] || '');
 
   // One section, grouped by year
+  // Long pages (over 600 photos): only the first group is open; the rest are headings with a count.
+  // A group's photos are built the first time it opens. Jump links open the group they point to.
+  const LONG_PAGE = 600;
+  function grouped(groups, big) {
+    const parts = [];
+    groups.forEach((g, n) => {
+      const box = el('div', {});
+      let built = false;
+      const build = () => { if (!built) { built = true; box.append(masonryOf(g.list)); } };
+      const h = el('h2', { class: 'sub', id: g.id }, g.label);
+      if (big) {
+        const btn = el('button', { class: 'fold', 'aria-expanded': 'false' }, g.label, el('span', { class: 'mute' }, ` · ${g.list.length.toLocaleString()} photographs`));
+        const open = show => { btn.setAttribute('aria-expanded', String(show)); if (show) build(); box.hidden = !show; };
+        btn.addEventListener('click', () => open(btn.getAttribute('aria-expanded') !== 'true'));
+        h.replaceChildren(btn);
+        h.open = () => open(true);
+        open(n === 0);
+      } else build();
+      parts.push(h, box);
+    });
+    return parts;
+  }
+  const jumpTo = id => { const h = document.getElementById(id); h?.open?.(); h?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
   async function renderSection(slug) {
     if (slug === 'backstage-portraits') { location.replace('#/s/people'); return; }   // old address
     const s = index.sections.find(x => x.slug === slug);
@@ -110,12 +134,9 @@
     if (s.newest) list = list.slice().reverse();
     current = [];
     const parts = [head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count} photographs`))];
-    const jump = el('nav', { class: 'jump' }, ...years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); document.getElementById(`y${slug}-${y}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, y)));
+    const jump = el('nav', { class: 'jump' }, ...years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); jumpTo(`y${slug}-${y}`); } }, y)));
     if (s.years.length > 1) parts.push(jump);
-    for (const y of years) {
-      parts.push(el('h2', { class: 'sub', id: `y${slug}-${y}` }, y));
-      parts.push(masonryOf(list.filter(p => p[3].startsWith(y))));
-    }
+    parts.push(...grouped(years.map(y => ({ id: `y${slug}-${y}`, label: y, list: list.filter(p => p[3].startsWith(y)) })), list.length > LONG_PAGE && years.length > 1));
     view.replaceChildren(...parts);
   }
 
@@ -145,10 +166,18 @@
     current = [];
     const parts = [head(key.length > 4 ? monthName(key) : y, nav)];
     const months = [...new Set(list.map(p => p[3].slice(0, 7)))];
-    if (key.length === 4 && months.length > 1) parts.push(el('nav', { class: 'jump' }, ...months.map(m => el('a', { href: `#m${m}`, onclick: e => { e.preventDefault(); document.getElementById(`m${m}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
-    for (const m of months) {
-      if (key.length === 4) parts.push(el('h2', { class: 'sub', id: `m${m}` }, el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1])));
-      parts.push(masonryOf(list.filter(p => p[3].startsWith(m))));
+    if (key.length === 4 && months.length > 1) parts.push(el('nav', { class: 'jump' }, ...months.map(m => el('a', { href: `#m${m}`, onclick: e => { e.preventDefault(); jumpTo(`m${m}`); } }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
+    if (key.length === 4) {
+      const big = list.length > LONG_PAGE && months.length > 1;
+      const groups = grouped(months.map(m => ({ id: `m${m}`, label: big ? MONTHS[+m.slice(5) - 1] : el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1]), list: list.filter(p => p[3].startsWith(m)) })), big);
+      parts.push(...groups);
+    } else {
+      // One month: load in batches so a very busy month stays quick
+      const grid = masonry(), more = el('button', { class: 'more' }, 'More');
+      let pos = 0;
+      const add = () => { grid.add(cells(list.slice(pos, pos + BATCH * 4))); pos += BATCH * 4; if (pos >= list.length) more.remove(); };
+      more.addEventListener('click', add); add();
+      parts.push(grid.el, el('div', { class: 'more-wrap' }, more));
     }
     view.replaceChildren(...parts);
   }

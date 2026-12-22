@@ -99,3 +99,10 @@ main > .section-head:first-child { padding-top:32px; }
 .pick .tile.on { background:var(--ink); }
 .pick .tile.on::after { content:'✓'; position:absolute; top:6px; right:8px; color:#fff; font-size:16px; }
 .pick-bar { position:sticky; bottom:0; display:flex; gap:20px; align-items:center; justify-content:flex-end; padding:14px var(--gap); margin-top:40px; background:rgba(246,243,236,.95); border-top:1px solid var(--line); z-index:4; }
+
+/* Collapsible year/month headings on long pages */
+.fold { font:inherit; color:inherit; text-align:left; display:inline-flex; align-items:baseline; gap:0; }
+.fold::after { content:'+'; margin-left:12px; font-family:Almarai, Helvetica, sans-serif; font-size:16px; color:var(--mute); }
+.fold[aria-expanded="true"]::after { content:'–'; }
+.fold .mute { font-family:Almarai, Helvetica, sans-serif; font-size:13px; }
+.fold:hover { color:var(--mute); }
