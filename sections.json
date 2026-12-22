@@ -239,6 +239,13 @@
         "st. vincent",
         "wolfmother",
         "youth group"
+      ],
+      "exclude_title_keywords": [
+        "yoga",
+        "las vegas",
+        "new york",
+        "san francisco",
+        "los angeles"
       ]
     },
     {
