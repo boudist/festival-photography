@@ -167,6 +167,20 @@ if (process.env.REPORT) {
     if (w) wordCount.set(w, (wordCount.get(w) || 0) + 1);
     if (MUSIC.test(`${p.title} ${p.tags} ${p.description?._content || ''}`)) music++;
   }
+  // Kept photos with no section of their own: which festivals are they from?
+  {
+    const loose = keep.filter(p => !sectionOf.has(p.id));
+    const tc = new Map(), yrs = new Map(), al = new Map();
+    const COMMON = new Set(['australia', 'nsw', 'sydney', 'vic', 'qld', 'melbourne', 'brisbane', 'festival', 'musicfestival', 'music', 'livemusic', 'gig', 'concert', 'danielboud', 'daniel', 'boud', 'people', 'crowd', 'artist', 'band', 'live']);
+    for (const p of loose) for (const t of tagsOf(p)) if (!COMMON.has(t)) { tc.set(t, (tc.get(t) || 0) + 1); (yrs.get(t) || yrs.set(t, new Set()).get(t)).add(p.datetaken.slice(0, 4)); }
+    console.log(`\n=== UNSECTIONED: ${loose.length} festival photos have no section ===`);
+    console.log([...tc].sort((a, b) => b[1] - a[1]).slice(0, 120).map(([t, n]) => `${t}:${n}[${[...yrs.get(t)].sort().join(',')}]`).join(' '));
+    for (const set of festivalAlbums) {
+      const ids = (await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')).map(p => p.id).filter(id => kept.has(id) && !sectionOf.has(id));
+      if (ids.length) al.set(set.title._content, [ids.length, [...new Set(ids.map(id => byId.get(id).datetaken.slice(0, 4)))].sort().join(',')]);
+    }
+    for (const [t, [n, y]] of [...al].sort((a, b) => b[1][0] - a[1][0])) console.log(`FESTALBUM ${n} | ${y} | ${t}`);
+  }
   console.log(`\n=== REPORT: ${out.length} photos left out; ${music} mention music/live/venue words ===`);
   console.log('\n--- Albums (left-out photos in each) ---');
   const rows = [];
