@@ -1,5 +1,6 @@
-name: Find duplicate Flickr photos (read-only)
-# Runs whenever duplicates/run.json changes. See duplicates/scan.mjs, which only makes read calls to Flickr.
+name: Duplicate Flickr photos
+# Runs whenever duplicates/run.json changes. The scan and verify steps only read from Flickr (scan.mjs, verify.py).
+# The delete steps are in delete.mjs.
 on:
   push:
     paths: ['duplicates/run.json']
@@ -11,7 +12,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,17 +27,27 @@ jobs:
           python3 duplicates/verify.py
         env:
           FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
+      - name: Delete approved copies
+        if: startsWith(steps.step.outputs.step, 'delete')
+        run: node duplicates/delete.mjs
+        env:
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
       - run: npm install --no-save --no-package-lock sharp@0.33
+        if: "!startsWith(steps.step.outputs.step, 'delete')"
       - name: Get the saved (encrypted) Flickr sign-in
+        if: "!startsWith(steps.step.outputs.step, 'delete')"
         run: |
           git fetch --depth 1 origin claude/project-thread-6cog5t
           git show FETCH_HEAD:title-tags/token.enc > "$RUNNER_TEMP/token.enc"
       - run: node duplicates/scan.mjs
+        if: "!startsWith(steps.step.outputs.step, 'delete')"
         env:
           TOKEN_FILE: ${{ runner.temp }}/token.enc
           FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
       - name: Save results
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
