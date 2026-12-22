@@ -1,5 +1,5 @@
 name: Find duplicate Flickr photos (read-only)
-# Runs whenever duplicates/run.json changes. See duplicates/scan.mjs. It has no Flickr sign-in, so it can't change photos.
+# Runs whenever duplicates/run.json changes. See duplicates/scan.mjs, which only makes read calls to Flickr.
 on:
   push:
     paths: ['duplicates/run.json']
@@ -17,8 +17,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install --no-save --no-package-lock sharp@0.33
+      - name: Get the saved (encrypted) Flickr sign-in
+        run: |
+          git fetch --depth 1 origin claude/project-thread-6cog5t
+          git show FETCH_HEAD:title-tags/token.enc > "$RUNNER_TEMP/token.enc"
       - run: node duplicates/scan.mjs
         env:
+          TOKEN_FILE: ${{ runner.temp }}/token.enc
+          FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
       - name: Save results
         run: |
