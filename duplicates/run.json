@@ -1,1 +1,1 @@
-{ "step": "delete", "limit": 10 }
+{ "step": "delete-check" }
