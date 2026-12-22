@@ -187,7 +187,9 @@
         "jetliveatthechapel",
         "u2",
         "thelair",
-        "sydneymusiciansyouneedtoknow"
+        "sydneymusiciansyouneedtoknow",
+        "livemusic",
+        "concert"
       ],
       "albums": [
         "37885",
@@ -246,7 +248,8 @@
         "new york",
         "san francisco",
         "los angeles"
-      ]
+      ],
+      "skip_earlier_sections": true
     },
     {
       "slug": "parties-awards",

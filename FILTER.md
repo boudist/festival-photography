@@ -58,4 +58,4 @@ All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub 
 - These two sections bring in non-festival photos. Anything in them is shown on the site, unless it has an exclude tag.
 - **Gigs**: albums such as Live Music and Bands, MTV The Lair, Live at the Chapel, The Annandale; venue tags `metrotheatre`, `enmoretheatre`, `lunaparkbigtop`, `liveatthechapel`; titles containing "live at", "concert" or listed artist names.
 - **Parties & Awards**: Modular Christmas Party, MTV and ARIA awards, SMAC Awards, Party Shots.
-- To add more: tag photos `livemusic` or `concert` (they join the site) or ask Claude to add a tag or album to a section.
+- To add more: tag photos `livemusic` or `concert` and they go into Gigs (unless they're already in a festival section), or put "live at" in the title.
