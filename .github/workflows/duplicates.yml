@@ -16,12 +16,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - name: Read the step to run
+        id: step
+        run: echo "step=$(node -p "require('./duplicates/run.json').step")" >> "$GITHUB_OUTPUT"
+      - name: Compare likely pairs closely
+        if: steps.step.outputs.step == 'verify'
+        run: |
+          pip install --quiet opencv-python-headless numpy cryptography
+          python3 duplicates/verify.py
+        env:
+          FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
       - run: npm install --no-save --no-package-lock sharp@0.33
+        if: steps.step.outputs.step != 'verify'
       - name: Get the saved (encrypted) Flickr sign-in
+        if: steps.step.outputs.step != 'verify'
         run: |
           git fetch --depth 1 origin claude/project-thread-6cog5t
           git show FETCH_HEAD:title-tags/token.enc > "$RUNNER_TEMP/token.enc"
       - run: node duplicates/scan.mjs
+        if: steps.step.outputs.step != 'verify'
         env:
           TOKEN_FILE: ${{ runner.temp }}/token.enc
           FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}

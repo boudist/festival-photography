@@ -6,8 +6,7 @@
 //   { "step": "scan-private" }  the same for photos that aren't public, using the saved Flickr sign-in.
 //                          This repo is public, so the results are saved only encrypted (private.enc), readable
 //                          with a key kept outside the repo, and nothing about the photos is logged.
-//   { "step": "verify" }   compares the pairs in pairs.json at 1024px (verified.json) and saves
-//                          thumbnails for the review page (thumbs/).
+//   { "step": "verify" }   compares the likely pairs closely; see verify.py.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHmac, createHash, createCipheriv, createDecipheriv, publicEncrypt, randomBytes } from 'node:crypto';
