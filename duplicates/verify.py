@@ -146,8 +146,9 @@ def main():
     print('Comparison saved, encrypted')
 
 
-try:
-    main()
-except Exception as e:
-    print('Comparison failed:', type(e).__name__, 'at line', e.__traceback__.tb_next and e.__traceback__.tb_next.tb_lineno)
-    sys.exit(1)
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as e:
+        print('Comparison failed:', type(e).__name__, 'at line', e.__traceback__.tb_next and e.__traceback__.tb_next.tb_lineno)
+        sys.exit(1)
