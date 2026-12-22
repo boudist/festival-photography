@@ -130,7 +130,12 @@ for (const s of cfg.sections) {
   for (const a of s.albums || []) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
   if (notWords.length) for (const id of [...ids]) if (titleHit(byId.get(id)?.title || '', notWords)) ids.delete(id);
   // skip_earlier_sections: leave out photos already in a section above (e.g. festival shots tagged livemusic stay out of Gigs)
-  if (s.skip_earlier_sections) for (const f of found) for (const id of f.ids) ids.delete(id);
+  if (s.skip_earlier_sections) {
+    for (const f of found) for (const id of f.ids) ids.delete(id);
+    // ...and festival photos that aren't in a named festival section (festival tags or festival albums)
+    const festTags = includeTags.filter(t => !['livemusic', 'concert'].includes(t));
+    for (const id of [...ids]) { const p = byId.get(id); if (albumIds.has(id) || hasTag(p, festTags)) ids.delete(id); }
+  }
   if (!s.festival_only) for (const id of ids) inNormalSection.add(id);
   found.push({ s, ids });
 }
