@@ -6,6 +6,8 @@ html.boud body { font-family:Almarai, "Helvetica Neue", Helvetica, Arial, sans-s
 html.boud .top { align-items:center; padding:22px var(--gap); border-bottom:1px solid var(--line); position:sticky; top:0; background:color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter:blur(8px); z-index:5; }
 html.boud .brand { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(30px,3.7vw,53px); line-height:1.2; letter-spacing:-.02em; }
 html.boud .brand .mute { font-family:Almarai, sans-serif; font-size:13px; letter-spacing:.01em; margin-left:8px; }
+html.boud .brand a:hover { color:inherit; }
+html.boud .brand a.quiet:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
 html.boud .top nav { gap:4px 26px; }
 html.boud h1, html.boud .sub { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(22px,2.4vw,32px); color:var(--ink); }
 html.boud .jump { background:color-mix(in srgb, var(--paper) 92%, transparent); border-bottom:1px solid var(--line); }
