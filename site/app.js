@@ -30,7 +30,7 @@
     i.src = url(p, sizes[0]);
     return i;
   }
-  const BIG = ['b', 'c', 'z', ''], THUMB = ['z', 'n', ''];
+  const BIG = ['b', 'c', 'z', ''], THUMB = ['z', 'n', ''], SMALL = ['w', 'n', ''];
 
   const sectionName = p => (p[5] >= 0 && index.sections[p[5]]) ? index.sections[p[5]].name : '';
   // Caption: title (if any) on one line, date underneath
@@ -66,26 +66,131 @@
   const masonryOf = list => { const m = masonry(); m.add(cells(list)); return m.el; };
   const head = (title, right) => el('div', { class: 'section-head' }, el('h1', {}, title), right || '');
 
-  // Home: intro line, festival strip, then a fresh random selection on every visit
+  // Home: intro line, then an endless wall of random photos that runs in every direction.
+  // Drag it, or scroll with two fingers; left alone it drifts slowly. New photos are drawn as you go.
+  let leaveHome = () => {};
   async function renderHome() {
     const pool = await getJSON('data/pool.json');
-    let order = shuffle(pool), pos = 0;
+    if (!isHome()) return;                       // moved to another page while loading
+    const years = Object.keys(index.years).length;
+    const wall = el('div', { class: 'wall', tabindex: '0', role: 'region', 'aria-label': 'Random photographs. Drag, scroll or use the arrow keys to look around.' });
+    leaveHome();
+    document.body.classList.add('home');
+    view.replaceChildren(el('h1', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years} years of festivals, gigs and parties.`), wall);
     current = [];
-    const grid = masonry();
-    const more = el('button', { class: 'more' }, 'More');
-    const add = () => { grid.add(cells(order.slice(pos, pos + BATCH))); pos += BATCH; if (pos >= order.length) more.remove(); };
-    more.addEventListener('click', add);
-    add();
-    const extra = [];
-    {
-      const years = Object.keys(index.years).sort();
-      const fests = index.sections;
-      extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals, gigs and parties.`),
-        el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(coverOf(s), BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
-    }
-    view.replaceChildren(...extra,
-      head('From the archive', el('a', { href: '#/', onclick: e => { e.preventDefault(); route(); } }, 'Shuffle')),
-      grid.el, el('div', { class: 'more-wrap' }, more));
+    leaveHome = startWall(wall, pool);
+  }
+  const isHome = () => /^#?\/?$/.test(location.hash);
+
+  // Colour patches: the wall is divided into irregular patches, each with its own colour. scripts/colours.mjs adds
+  // [colour group, strength, brightness] to each photo. The purest photos go in the middle of a patch and
+  // the mixed ones around its edge, so the patches melt into each other.
+  //              red        amber      gold       green      teal       blue       violet     pink       dark       light
+  const COLOURS = ['#a3171f', '#c0600f', '#b08a14', '#1d7048', '#137a9c', '#1f35b0', '#6a24b0', '#b81a7c', '#1d1b19', '#d9d4ca'];
+  const DARK = 8, LIGHT = 9;
+  function colourPatches(pool) {
+    const full = Array.from({ length: 10 }, () => []);
+    for (const p of pool) full[p[7] ?? DARK].push(p);
+    full.forEach((l, g) => l.sort((a, b) => g === DARK ? a[8] - b[8] || a[9] - b[9] : g === LIGHT ? b[9] - a[9] : b[8] - a[8]));
+    const groups = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT].filter(g => full[g].length > 12), left = full.map(l => l.slice());
+    const seed = Math.random() * 1e4 | 0, SIZE = 3.4, recent = [], shoot = p => p[3] + (p[4] || '').replace(/[\s\d#()-]+$/, '');
+    const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed) * 43758.5453; return v - Math.floor(v); };
+    // Stepping 1 across and 3 down the list of colours keeps touching patches different
+    const groupAt = (i, j) => groups[(((i + j * 3 + seed) % groups.length) + groups.length) % groups.length];
+    return (x, y) => {
+      const ci = Math.floor(x / SIZE), cj = Math.floor(y / SIZE);
+      let best = 1e9, second = 1e9, g = groups[0];
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+        const d = Math.hypot(x - (i + 0.2 + 0.6 * rnd(i, j, 1)) * SIZE, y - (j + 0.2 + 0.6 * rnd(i, j, 2)) * SIZE);
+        if (d < best) { second = best; best = d; g = groupAt(i, j); } else if (d < second) second = d;
+      }
+      const edge = best / second;                          // 0 in the middle of a patch, 1 on its border
+      if (!left[g].length) left[g] = full[g].slice();
+      // Skip photos from a shoot that has just been used, so near-identical frames don't sit together
+      let at = 0;
+      for (let tries = 0; tries < 12; tries++) {
+        at = Math.min(left[g].length - 1, Math.floor((edge * 0.55 + Math.random() * 0.25) * left[g].length));
+        if (!recent.includes(shoot(left[g][at]))) break;
+      }
+      const p = left[g].splice(at, 1)[0];
+      recent.push(shoot(p)); if (recent.length > 60) recent.shift();
+      return { p, hex: COLOURS[g] };
+    };
+  }
+
+  function startWall(wall, pool) {
+    const GAP = 3, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let W, H, colW, cols = [], ox = 0, oy = 0, vx = 0, vy = 0, from = null, moved = 0, idle = 90, last = performance.now(), raf = 0;
+    const patches = colourPatches(pool);
+    // x, y: where the tile sits on the endless wall, which decides its colour
+    const tile = (x, y) => {
+      const { p, hex } = patches(x / colW, y / colW), i = current.push(p) - 1, h = Math.round((colW - GAP) * (p[6] || 0.667));
+      const n = el('div', { class: 'tile', style: `width:${colW - GAP}px;height:${h}px;background:${hex}`, onclick: () => { if (moved < 6) openLb(i); } }, img(p, p[6] > 1 ? THUMB : SMALL, true), el('div', { class: 'cap' }, caption(p)));
+      wall.append(n);
+      return { n, h, y };
+    };
+    const fill = col => {
+      for (const t of col.tiles) t.n.remove();
+      col.tiles = [];
+      for (let y = -oy - colW * (0.6 + Math.random()); y < H - oy + colW;) { const t = tile(col.x, y); y += t.h + GAP; col.tiles.push(t); }
+    };
+    const build = () => {
+      if (wall.clientWidth === W && Math.abs(wall.clientHeight - H) < 120) { H = wall.clientHeight; return; }   // ignore phone address bars sliding away
+      wall.replaceChildren(); current = [];
+      W = wall.clientWidth; H = wall.clientHeight;
+      colW = Math.round(Math.max(118, Math.min(250, W * 0.13)));
+      ox = oy = vx = vy = 0;
+      cols = Array.from({ length: Math.ceil(W / colW) + 2 }, (_, c) => {
+        const col = { x: (c - 1) * colW, tiles: [] };
+        fill(col);
+        return col;
+      });
+    };
+    const frame = now => {
+      const dt = Math.min(40, now - last) / 16.7; last = now;
+      if (!from) {
+        ox += vx * dt; oy += vy * dt; vx *= 0.95 ** dt; vy *= 0.95 ** dt; idle += dt;
+        if (idle > 90 && !calm.matches && lb.hidden) { ox -= 0.35 * dt; oy -= 0.55 * dt; }
+      }
+      const span = cols.length * colW;
+      for (const c of cols) {
+        // A column that leaves one side comes back on the other as new wall, with new photos
+        const x = c.x;
+        while (c.x + ox < -colW * 1.5) c.x += span;
+        while (c.x + ox > span - colW * 1.5) c.x -= span;
+        const t0 = c.tiles;
+        if (c.x !== x || t0.at(-1).y + oy < -H * 2 || t0[0].y + oy > H * 3) fill(c);
+        const t = c.tiles;
+        while (t.at(-1).y + oy + t.at(-1).h < H + colW * 0.5) { const z = t.at(-1); t.push(tile(c.x, z.y + z.h + GAP)); }
+        while (t[0].y + oy > -colW * 0.5) { const n = tile(c.x, t[0].y - colW * 0.7); n.y = t[0].y - n.h - GAP; t.unshift(n); }
+        while (t[0].y + oy + t[0].h < -H) t.shift().n.remove();
+        while (t.at(-1).y + oy > H * 2) t.pop().n.remove();
+        for (const n of t) n.n.style.transform = `translate3d(${c.x + ox}px,${n.y + oy}px,0)`;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const down = e => { if (e.button) return; from = [e.clientX, e.clientY]; moved = 0; vx = vy = 0; };
+    const move = e => {
+      if (!from) return;
+      const dx = e.clientX - from[0], dy = e.clientY - from[1];
+      from = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
+      ox += dx; oy += dy; vx = vx * 0.4 + dx * 0.6; vy = vy * 0.4 + dy * 0.6;
+      if (moved > 6) wall.classList.add('dragging');
+    };
+    const up = () => { from = null; idle = 0; wall.classList.remove('dragging'); };
+    wall.addEventListener('pointerdown', down);
+    wall.addEventListener('wheel', e => { if (e.ctrlKey) return; e.preventDefault(); const k = e.deltaMode ? 30 : 1; ox -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k; if (!e.shiftKey) oy -= e.deltaY * k; vx = vy = 0; idle = 0; }, { passive: false });
+    wall.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!d || !lb.hidden) return;
+      e.preventDefault(); vx = d[0] * 14; vy = d[1] * 14; idle = 0;
+    });
+    const events = { pointermove: move, pointerup: up, pointercancel: up };
+    for (const k in events) addEventListener(k, events[k]);
+    const ro = new ResizeObserver(build);
+    build(); ro.observe(wall);
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); for (const k in events) removeEventListener(k, events[k]); document.body.classList.remove('home'); leaveHome = () => {}; };
   }
 
   // Festivals & series: covers
@@ -353,6 +458,7 @@
 
   function route() {
     closeLb();
+    leaveHome();
     const h = location.hash.replace(/^#\/?/, '');
     const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/gigs') ? 's/gigs' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h.startsWith('search') ? 'search' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));

@@ -5,6 +5,7 @@
 // Output (all in site/data/):
 //   index.json            totals, year + month counts, section list
 //   pool.json             random 2,000 festival photos for the homepage, re-drawn on every run
+//                         (colours.mjs then swaps it for a selection balanced by colour)
 //   years/YYYY.json       every festival photo taken that year, oldest first
 //   sections/<slug>.json  every photo in a section, oldest first
 //   exif/YYYY.json        camera details by photo id, for the full-screen view
