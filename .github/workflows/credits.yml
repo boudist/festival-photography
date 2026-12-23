@@ -1,5 +1,5 @@
-name: Check photo credits (read-only)
-# Runs whenever credits/run.json changes. Only reads from Flickr (see READ_ONLY in scan.mjs).
+name: Photo credits
+# Runs whenever credits/run.json changes. scan.mjs only reads from Flickr; delete.mjs deletes approved photos.
 on:
   push:
     paths: ['credits/run.json']
@@ -25,13 +25,18 @@ jobs:
         run: |
           git fetch --depth 1 origin claude/project-thread-6cog5t
           git show FETCH_HEAD:title-tags/token.enc > "$RUNNER_TEMP/token.enc"
-      - run: node credits/scan.mjs
+      - run: |
+          case "$(node -p "require('./credits/run.json').step")" in
+            delete*) node credits/delete.mjs ;;
+            *) node credits/scan.mjs ;;
+          esac
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           TOKEN_FILE: ${{ runner.temp }}/token.enc
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
           FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
       - name: Save results
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
