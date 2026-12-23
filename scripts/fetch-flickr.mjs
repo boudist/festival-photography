@@ -111,6 +111,11 @@ for (let page = 1, n = 1; page <= n; page++) {
   n = j.photosets.pages;
   sets.push(...j.photosets.photoset);
 }
+// exclude_album_days: hide photos from these days in an album (e.g. other shoots filed in a festival album)
+const hidden = new Set();
+for (const r of cfg.exclude_album_days || []) for (const set of sets.filter(x => titleHit(x.title._content, [r.album.toLowerCase()])))
+  for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) { const q = byId.get(p.id); if (q && r.dates.includes(q.datetaken.slice(0, 10))) hidden.add(p.id); }
+if (hidden.size) console.log(`Hidden by exclude_album_days: ${hidden.size}`);
 const festivalAlbums = sets.filter(s => titleHit(s.title._content, cfg.include_album_keywords || []) && !titleHit(s.title._content, cfg.exclude_album_keywords || []));
 for (const s of festivalAlbums) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: s.id, user_id: USER }, 'photoset')) albumIds.add(p.id);
 console.log(`Festival albums: ${festivalAlbums.length} (${festivalAlbums.map(s => s.title._content).join('; ')})`);
@@ -133,6 +138,7 @@ for (const s of cfg.sections) {
   const albumWords = (s.album_keywords || []).map(w => w.toLowerCase());
   if (albumWords.length) for (const set of sets.filter(x => titleHit(x.title._content, albumWords))) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
   if (notWords.length) for (const id of [...ids]) if (titleHit(byId.get(id)?.title || '', notWords)) ids.delete(id);
+  if (s.exclude_dates) for (const id of [...ids]) if (s.exclude_dates.includes(byId.get(id)?.datetaken.slice(0, 10))) ids.delete(id);
   // skip_earlier_sections: leave out photos already in a section above (e.g. festival shots tagged livemusic stay out of Gigs)
   if (s.skip_earlier_sections) {
     for (const f of found) for (const id of f.ids) ids.delete(id);
@@ -144,7 +150,7 @@ for (const s of cfg.sections) {
   found.push({ s, ids });
 }
 const excludeTitles = (cfg.exclude_title_keywords || []).map(w => w.toLowerCase());
-const isFestival = p => !hasTag(p, excludeTags) && !titleHit(p.title || '', excludeTitles) && (baseFestival(p) || inNormalSection.has(p.id));
+const isFestival = p => !hidden.has(p.id) && !hasTag(p, excludeTags) && !titleHit(p.title || '', excludeTitles) && (baseFestival(p) || inNormalSection.has(p.id));
 for (const { s, ids } of found) {
   const kept = [...ids].filter(id => isFestival(byId.get(id)));
   if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }

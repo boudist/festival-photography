@@ -180,6 +180,9 @@
       ],
       "album_keywords": [
         "v festival"
+      ],
+      "exclude_title_keywords": [
+        "nypc in nme"
       ]
     },
     {
@@ -233,6 +236,10 @@
         "tropfest",
         "writers festival",
         "summer sounds"
+      ],
+      "exclude_dates": [
+        "2007-08-03",
+        "2007-08-05"
       ]
     },
     {
@@ -371,5 +378,14 @@
   "exclude": [],
   "exclude_title_keywords": [
     "yoga in the concert hall"
+  ],
+  "exclude_album_days": [
+    {
+      "album": "sound relief",
+      "dates": [
+        "2009-03-01",
+        "2009-03-11"
+      ]
+    }
   ]
 }
