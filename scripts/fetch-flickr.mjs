@@ -41,7 +41,7 @@ async function call(method, params, tries = 3) {
 async function pages(method, params, key) {
   const out = [];
   for (let page = 1, n = 1; page <= n; page++) {
-    const j = await call(method, { ...params, extras: 'date_taken,media,tags,url_z,description', per_page: '500', page: String(page) });
+    const j = await call(method, { ...params, extras: 'date_taken,date_upload,media,tags,url_z,description', per_page: '500', page: String(page) });
     n = j[key].pages;
     out.push(...j[key].photo);
   }
@@ -227,6 +227,22 @@ if (process.env.REPORT) {
   console.log('\n--- Most repeated titles on left-out photos ---');
   console.log(top(wordCount, 120).map(([t, n]) => `${t} (${n})`).join(' | '));
   process.exit(0);
+}
+
+// Recent uploads (last 3 days): where did they land?
+{
+  const since = Date.now() / 1000 - 3 * 86400;
+  const recent = all.filter(p => +p.dateupload > since);
+  if (recent.length) {
+    const kept = new Set(keep.map(p => p.id));
+    const by = new Map();
+    for (const p of recent) { const k = !kept.has(p.id) ? 'left out' : sectionOf.has(p.id) ? sections[sectionOf.get(p.id)].cfg.name : 'on site, no section'; by.set(k, (by.get(k) || 0) + 1); }
+    console.log(`Uploaded in the last 3 days: ${recent.length} (${[...by].map(([k, n]) => `${k} ${n}`).join(', ')})`);
+    const out = recent.filter(p => !kept.has(p.id)), tc = new Map();
+    for (const p of out) for (const t of tagsOf(p)) tc.set(t, (tc.get(t) || 0) + 1);
+    if (out.length) console.log(`Left-out recent uploads, top tags: ${[...tc].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([t, n]) => `${t}:${n}`).join(' ')}`);
+    if (out.length) console.log(`Left-out recent uploads, sample titles: ${[...new Set(out.map(p => p.title))].slice(0, 30).join(' | ')}`);
+  }
 }
 
 const rec = p => [p.id, String(p.server), p.secret, p.datetaken.slice(0, 10), cleanTitle(p.title), sectionOf.has(p.id) ? sectionOf.get(p.id) : -1, p.width_z && p.height_z ? +(p.height_z / p.width_z).toFixed(3) : 0.667];
