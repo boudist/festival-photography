@@ -105,11 +105,12 @@
     const full = Array.from({ length: 10 }, () => []);
     for (const p of pool) full[p[7] ?? DARK].push(p);
     const ORDER = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT], FEW = 12;
-    // A handful of photos can't fill a patch, so they join the biggest neighbouring colour
-    if (everyPhoto) for (const g of ORDER) if (full[g].length && full[g].length <= FEW) {
-      const near = g < DARK ? [(g + 1) % 8, (g + 7) % 8, DARK, LIGHT] : [DARK, LIGHT, 0, 1, 2, 3, 4, 5, 6, 7];
-      const to = near.find(n => n !== g && full[n].length > FEW);
-      if (to !== undefined) full[to].push(...full[g].splice(0));
+    // A handful of photos can't fill a patch, so they join the scarcest colour next to them on the colour wheel
+    for (let g; everyPhoto && (g = full.findIndex(l => l.length && l.length <= FEW)) >= 0;) {
+      const has = n => n !== g && full[n].length, size = (m, n) => full[m].length - full[n].length;
+      const to = [(g + 1) % 8, (g + 7) % 8].filter(n => g < DARK && has(n)).sort(size)[0] ?? ORDER.filter(has).sort(size).at(-1);
+      if (to === undefined) break;
+      full[to].push(...full[g].splice(0));
     }
     full.forEach((l, g) => l.sort((a, b) => g === DARK ? a[8] - b[8] || a[9] - b[9] : g === LIGHT ? b[9] - a[9] : b[8] - a[8]));
     const kinds = ORDER.filter(g => full[g].length > (everyPhoto ? 0 : FEW));
@@ -139,11 +140,11 @@
     };
   }
 
-  // Repeats each colour by its share of the photos (at most 4 times), spread out: red dark blue dark amber dark ...
+  // Repeats each colour by its share of the photos (at most 3 times), spread out: red dark blue dark amber dark ...
   function shares(kinds, sizes) {
     const total = sizes.reduce((a, b) => a + b, 0);
     return kinds.flatMap((g, k) => {
-      const n = Math.max(1, Math.min(4, Math.round(sizes[k] / total * 20)));
+      const n = Math.max(1, Math.min(3, Math.round(sizes[k] / total * 20)));
       return Array.from({ length: n }, (_, i) => [(i + (k + 0.5) / kinds.length) / n, g]);
     }).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   }
