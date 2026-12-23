@@ -25,7 +25,7 @@
     return n;
   }
   // Describes the photo for search engines and screen readers: title, festival, date (same as in build-pages.mjs)
-  const GENERAL = ['more-festivals', 'gigs', 'parties-awards', 'people', 'crowds'];
+  const GENERAL = ['more-festivals', 'gigs', 'parties-awards', 'portraits', 'crowds'];
   const altText = p => [p[4], GENERAL.includes(index.sections[p[5]]?.slug) ? '' : sectionName(p), niceDate(p[3])].filter(Boolean).join(', ');
   // Older uploads lack big sizes, so step down until one loads.
   function img(p, sizes, eager) {
@@ -227,7 +227,7 @@
   // Festivals & series: covers
   // Festivals: big covers in a masonry layout, each at its photo's own shape, name and years underneath
   function renderSections() {
-    const list = index.sections.filter(s => !['crowds', 'people', 'gigs', 'parties-awards'].includes(s.slug));
+    const list = index.sections.filter(s => !['crowds', 'portraits', 'gigs', 'parties-awards'].includes(s.slug));
     const grid = masonry(w => w >= 1100 ? 3 : w >= 640 ? 2 : 1);
     grid.el.classList.add('fest-wall');
     view.replaceChildren(head('Festivals'), grid.el);
@@ -280,7 +280,8 @@
     const years = s.newest ? s.years.slice().reverse() : s.years;
     if (s.newest) list = list.slice().reverse();
     current = [];
-    const title = head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count.toLocaleString()} photographs`));
+    const name = s.subtitle ? el('span', {}, s.name, el('span', { class: 'subtitle' }, s.subtitle)) : s.name;
+    const title = head(name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count.toLocaleString()} photographs`));
     if (s.wall) return showWall(title, `${s.name} photographs`, list, true);
     const parts = [title];
     const jump = el('nav', { class: 'jump' }, ...years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); jumpTo(`y${slug}-${y}`); } }, y)));
@@ -410,12 +411,12 @@
     run();
   }
 
-  // Private tick-list (not in the menu): 2012–2016 photos not yet in People, likely portraits first.
+  // Private tick-list (not in the menu): 2012–2016 photos not yet in Portraits, likely portraits first.
   // Tap to select; selections are kept in this browser; "Copy list" copies the photo ids.
   async function renderPick() {
     const KEY = 'pick-people';
     const sel = new Set(JSON.parse(localStorage[KEY] || '[]'));
-    const ppl = new Set((await getJSON('data/sections/people.json')).map(p => p[0]));
+    const ppl = new Set((await getJSON('data/sections/portraits.json')).map(p => p[0]));
     const rx = /portrait|studio|backstage|interview|headshot|promo|press|offstage|band ?shot|posed/i;
     const likely = [], rest = [];
     for (const y of ['2012', '2013', '2014', '2015', '2016']) {
@@ -446,8 +447,8 @@
     };
     save();
     view.replaceChildren(
-      head('People shortlist, 2012–2016', el('span', { class: 'mute' }, `${likely.length + rest.length} photos not yet in People`)),
-      el('p', { class: 'pick-help' }, 'Tap every photo that should be in People. Your picks are saved in this browser. When you are done, press Copy list and paste it to Claude.'),
+      head('Portraits shortlist, 2012–2016', el('span', { class: 'mute' }, `${likely.length + rest.length} photos not yet in Portraits`)),
+      el('p', { class: 'pick-help' }, 'Tap every photo that should be in Portraits. Your picks are saved in this browser. When you are done, press Copy list and paste it to Claude.'),
       el('h2', { class: 'sub' }, `Most likely (${likely.length})`), el('div', { class: 'pick' }, ...likely.map(tile)),
       el('h2', { class: 'sub' }, `Everything else (${rest.length})`), ...groups(rest),
       el('div', { class: 'pick-bar' }, count, clear, copy));
@@ -510,13 +511,14 @@
   function newAddress(hash) {
     let h = hash.replace(/^#\/?/, '').replace(/\/$/, '');
     if (h.startsWith('search/')) return `/search/?q=${h.slice(7)}`;
-    if (h === 's/backstage-portraits') h = 's/people';
     h = h.replace(/^s\//, '').replace(/^t\//, 'tag/').replace(/^y\/(\d{4})-?/, '$1/').replace(/\/$/, '');
     return h ? `/${h}/` : '/';
   }
 
   function route() {
     if (location.hash.startsWith('#/')) history.replaceState(null, '', newAddress(location.hash));
+    const moved = index.sections.find(s => s.old?.includes(here()));      // a renamed section, e.g. /people/
+    if (moved) history.replaceState(null, '', `/${moved.slug}/`);
     closeLb();
     leaveWall();
     const h = here(), slug = index.sections.some(s => s.slug === h) ? h : '';
