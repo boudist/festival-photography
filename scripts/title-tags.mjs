@@ -362,7 +362,7 @@ async function fixTags() {
     for (const id of ids) {
       try {
         await apiPost('flickr.photos.addTags', { photo_id: id, tags: fx.to.map(t => `"${t.replace(/"/g, '')}"`).join(' ') }, tok);
-        const info = await call('flickr.photos.getInfo', { photo_id: id });
+        const info = await apiPost('flickr.photos.getInfo', { photo_id: id }, tok);
         for (const t of info.photo.tags.tag.filter(t => t._content === fx.from)) await apiPost('flickr.photos.removeTag', { tag_id: t.id }, tok);
         log[id] = [...(log[id] || []), { from: fx.from, to: fx.to }];
         ok++;

@@ -1,6 +1,6 @@
 {
  "step": "fix-tags",
- "note": "Daniel 2026-12-23: fix two mistyped tags",
+ "note": "Daniel 2026-12-23: fix two mistyped tags (retry, signed getInfo)",
  "fixes": [
   {
    "from": "pjharveylivemusic",
