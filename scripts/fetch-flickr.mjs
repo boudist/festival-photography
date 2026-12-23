@@ -115,7 +115,9 @@ for (let page = 1, n = 1; page <= n; page++) {
 const hidden = new Set();
 for (const r of cfg.exclude_album_days || []) for (const set of sets.filter(x => titleHit(x.title._content, [r.album.toLowerCase()])))
   for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) { const q = byId.get(p.id); if (q && r.dates.includes(q.datetaken.slice(0, 10))) hidden.add(p.id); }
-if (hidden.size) console.log(`Hidden by exclude_album_days: ${hidden.size}`);
+for (const id of cfg.exclude_albums || [])                       // whole albums kept off the site
+  for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: id, user_id: USER }, 'photoset')) hidden.add(p.id);
+if (hidden.size) console.log(`Hidden by exclude_album_days and exclude_albums: ${hidden.size}`);
 const festivalAlbums = sets.filter(s => titleHit(s.title._content, cfg.include_album_keywords || []) && !titleHit(s.title._content, cfg.exclude_album_keywords || []));
 for (const s of festivalAlbums) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: s.id, user_id: USER }, 'photoset')) albumIds.add(p.id);
 console.log(`Festival albums: ${festivalAlbums.length} (${festivalAlbums.map(s => s.title._content).join('; ')})`);

@@ -25,6 +25,7 @@ Tags match **from the start of the word**: `laneway` also catches `laneway2018` 
 
 `notfestival`, `biennale`, `graphicfestival`, `rafw`, `fashionweek`, `australianfashionweek`, `sxswinteractive`
 (and albums with Biennale, Interactive or Fashion Week in the title)
+- **It's in the album "USA UK tour 2008"** (travel photos). The whole album is kept off the site (`exclude_albums` in sections.json).
 
 ## Your two magic tags
 
