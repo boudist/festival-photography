@@ -2,24 +2,14 @@ name: Temporary data check
 on:
   push:
     branches: [claude/project-thread-pluduu]
-    paths: ['.github/workflows/tmp-data.yml']
+    paths: ['tmp-ids.txt', 'tmp-sheet.mjs']
 permissions:
   contents: read
 jobs:
   data:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: node scripts/fetch-flickr.mjs
-        env:
-          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
-          EXIF_PER_RUN: '0'
       - run: |
           npm install --no-save --no-package-lock sharp@0.33
-          node scripts/colours.mjs
-      - run: |
-          rm -rf site/data/exif
-          echo BEGIN_DATA; tar cJf - site/data cache/large.json | base64 -w 4000; echo END_DATA
+          node tmp-sheet.mjs
