@@ -30,7 +30,7 @@
     i.src = url(p, sizes[0]);
     return i;
   }
-  const BIG = ['b', 'c', 'z', ''], THUMB = ['z', 'n', ''];
+  const BIG = ['b', 'c', 'z', ''], THUMB = ['z', 'n', ''], SMALL = ['w', 'n', ''];
 
   const sectionName = p => (p[5] >= 0 && index.sections[p[5]]) ? index.sections[p[5]].name : '';
   // Caption: title (if any) on one line, date underneath
@@ -82,25 +82,65 @@
   }
   const isHome = () => /^#?\/?$/.test(location.hash);
 
+  // Colour patches: the wall is divided into irregular patches, each with its own colour. A photo's colour is
+  // [hue 0-23, strength, brightness], worked out by scripts/colours.mjs. The purest photos go in the middle
+  // of a patch and the mixed ones around its edge, so the patches melt into each other.
+  const HUES = [['#a3171f', 23, 0], ['#c0600f', 1, 2], ['#b08a14', 3, 4], ['#1d7048', 5, 11], ['#137a9c', 12, 14], ['#1f35b0', 15, 16], ['#6a24b0', 17, 20], ['#b81a7c', 21, 22]];
+  const DARK = 8, LIGHT = 9, GREY = 12, RARE = 7;   // gold and green stage light is rare, so it gets in more easily
+  const colourOf = p => {
+    const h = p[7] ?? 0, strength = p[8] ?? 0, bright = p[9] ?? 0;
+    if (strength < (h > 2 && h < 12 ? RARE : GREY)) return bright < 40 ? DARK : LIGHT;
+    return HUES.findIndex(([, a, b]) => a <= b ? h >= a && h <= b : h >= a || h <= b);
+  };
+  const hexOf = g => g === DARK ? '#1d1b19' : g === LIGHT ? '#d9d4ca' : HUES[g][0];
+  function colourPatches(pool) {
+    const full = Array.from({ length: 10 }, () => []);
+    for (const p of pool) full[colourOf(p)].push(p);
+    full.forEach((l, g) => l.sort((a, b) => g === DARK ? a[8] - b[8] || a[9] - b[9] : g === LIGHT ? b[9] - a[9] : b[8] - a[8]));
+    const groups = full.map((_, g) => g).filter(g => full[g].length > 12), left = full.map(l => l.slice());
+    const seed = Math.random() * 1e4 | 0, SIZE = 3.4;
+    const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed) * 43758.5453; return v - Math.floor(v); };
+    // Stepping 1 across and 3 down the list of colours keeps touching patches different
+    const groupAt = (i, j) => groups[(((i + j * 3 + seed) % groups.length) + groups.length) % groups.length];
+    return (x, y) => {
+      const ci = Math.floor(x / SIZE), cj = Math.floor(y / SIZE);
+      let best = 1e9, second = 1e9, g = groups[0];
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+        const d = Math.hypot(x - (i + 0.2 + 0.6 * rnd(i, j, 1)) * SIZE, y - (j + 0.2 + 0.6 * rnd(i, j, 2)) * SIZE);
+        if (d < best) { second = best; best = d; g = groupAt(i, j); } else if (d < second) second = d;
+      }
+      const edge = best / second;                          // 0 in the middle of a patch, 1 on its border
+      if (!left[g].length) left[g] = full[g].slice();
+      const at = Math.min(left[g].length - 1, Math.floor((edge * 0.6 + Math.random() * 0.4) * left[g].length));
+      return { p: left[g].splice(at, 1)[0], hex: hexOf(g) };
+    };
+  }
+
   function startWall(wall, pool) {
     const GAP = 3, calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let W, H, colW, cols = [], ox = 0, oy = 0, vx = 0, vy = 0, from = null, moved = 0, idle = 90, last = performance.now(), raf = 0, bag = [];
-    const tile = () => {
-      if (!bag.length) bag = shuffle(pool);
-      const p = bag.pop(), i = current.push(p) - 1, h = Math.round((colW - GAP) * (p[6] || 0.667));
-      const n = el('div', { class: 'tile', style: `width:${colW - GAP}px;height:${h}px`, onclick: () => { if (moved < 6) openLb(i); } }, img(p, THUMB, true), el('div', { class: 'cap' }, caption(p)));
+    let W, H, colW, cols = [], ox = 0, oy = 0, vx = 0, vy = 0, from = null, moved = 0, idle = 90, last = performance.now(), raf = 0;
+    const patches = colourPatches(pool);
+    // x, y: where the tile sits on the endless wall, which decides its colour
+    const tile = (x, y) => {
+      const { p, hex } = patches(x / colW, y / colW), i = current.push(p) - 1, h = Math.round((colW - GAP) * (p[6] || 0.667));
+      const n = el('div', { class: 'tile', style: `width:${colW - GAP}px;height:${h}px;background:${hex}`, onclick: () => { if (moved < 6) openLb(i); } }, img(p, p[6] > 1 ? THUMB : SMALL, true), el('div', { class: 'cap' }, caption(p)));
       wall.append(n);
-      return { n, h, y: 0 };
+      return { n, h, y };
+    };
+    const fill = col => {
+      for (const t of col.tiles) t.n.remove();
+      col.tiles = [];
+      for (let y = -oy - colW * (0.6 + Math.random()); y < H - oy + colW;) { const t = tile(col.x, y); y += t.h + GAP; col.tiles.push(t); }
     };
     const build = () => {
       if (wall.clientWidth === W && Math.abs(wall.clientHeight - H) < 120) { H = wall.clientHeight; return; }   // ignore phone address bars sliding away
       wall.replaceChildren(); current = [];
       W = wall.clientWidth; H = wall.clientHeight;
-      colW = Math.round(Math.max(170, Math.min(400, W * 0.235)));
+      colW = Math.round(Math.max(118, Math.min(250, W * 0.13)));
       ox = oy = vx = vy = 0;
       cols = Array.from({ length: Math.ceil(W / colW) + 2 }, (_, c) => {
         const col = { x: (c - 1) * colW, tiles: [] };
-        for (let y = -colW * (0.4 + Math.random()); y < H + colW;) { const t = tile(); t.y = y; y += t.h + GAP; col.tiles.push(t); }
+        fill(col);
         return col;
       });
     };
@@ -112,11 +152,15 @@
       }
       const span = cols.length * colW;
       for (const c of cols) {
+        // A column that leaves one side comes back on the other as new wall, with new photos
+        const x = c.x;
         while (c.x + ox < -colW * 1.5) c.x += span;
         while (c.x + ox > span - colW * 1.5) c.x -= span;
+        const t0 = c.tiles;
+        if (c.x !== x || t0.at(-1).y + oy < -H * 2 || t0[0].y + oy > H * 3) fill(c);
         const t = c.tiles;
-        while (t.at(-1).y + oy + t.at(-1).h < H + colW * 0.5) { const n = tile(), z = t.at(-1); n.y = z.y + z.h + GAP; t.push(n); }
-        while (t[0].y + oy > -colW * 0.5) { const n = tile(); n.y = t[0].y - n.h - GAP; t.unshift(n); }
+        while (t.at(-1).y + oy + t.at(-1).h < H + colW * 0.5) { const z = t.at(-1); t.push(tile(c.x, z.y + z.h + GAP)); }
+        while (t[0].y + oy > -colW * 0.5) { const n = tile(c.x, t[0].y - colW * 0.7); n.y = t[0].y - n.h - GAP; t.unshift(n); }
         while (t[0].y + oy + t[0].h < -H) t.shift().n.remove();
         while (t.at(-1).y + oy > H * 2) t.pop().n.remove();
         for (const n of t) n.n.style.transform = `translate3d(${c.x + ox}px,${n.y + oy}px,0)`;

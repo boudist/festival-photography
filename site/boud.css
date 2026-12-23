@@ -67,7 +67,7 @@ html.boud body.home .intro { font-weight:400; font-size:clamp(24px,2.55vw,40px);
 .wall .tile { position:absolute; left:0; top:0; background:#e9e4da; will-change:transform; }
 .wall img { width:100%; height:100%; object-fit:cover; display:block; opacity:0; transition:opacity .5s; pointer-events:none; }
 .wall img.loaded { opacity:1; }
-.wall .cap { position:absolute; inset:auto 0 0 0; margin:0; padding:28px 12px 10px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.55)); opacity:0; transition:opacity .25s; pointer-events:none; }
+.wall .cap { font-size:12px; line-height:1.35; position:absolute; inset:auto 0 0 0; margin:0; padding:28px 12px 10px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.55)); opacity:0; transition:opacity .25s; pointer-events:none; }
 .wall .cap .title { color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .wall:not(.dragging) .tile:hover .cap { opacity:1; }
 @media (max-width:600px) { html.boud body.home .intro { white-space:normal; padding:16px var(--gap); } }
