@@ -74,19 +74,24 @@
 
   // Home: intro line, then an endless wall of random photos that runs in every direction.
   // Drag it, or scroll with two fingers; left alone it drifts slowly. New photos are drawn as you go.
-  let leaveHome = () => {};
+  let leaveWall = () => {};
   async function renderHome() {
     const pool = await getJSON('data/pool.json');
     if (!isHome()) return;                       // moved to another page while loading
     const years = Object.keys(index.years).length;
-    const wall = el('div', { class: 'wall', tabindex: '0', role: 'region', 'aria-label': 'Random photographs. Drag, scroll or use the arrow keys to look around.' });
-    leaveHome();
-    document.body.classList.add('home');
-    view.replaceChildren(el('h1', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years} years of festivals, gigs and parties.`), wall);
-    current = [];
-    leaveHome = startWall(wall, pool);
+    showWall(el('h1', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years} years of festivals, gigs and parties.`), 'Random photographs', pool);
   }
   const isHome = () => !here();
+
+  // A title with an endless wall of photos under it. The homepage and Crowds use this.
+  function showWall(title, label, photos, everyPhoto) {
+    const wall = el('div', { class: 'wall', tabindex: '0', role: 'region', 'aria-label': `${label}. Drag, scroll or use the arrow keys to look around.` });
+    leaveWall();
+    document.body.classList.add('wall-page');
+    view.replaceChildren(title, wall);
+    current = [];
+    leaveWall = startWall(wall, photos, everyPhoto);
+  }
 
   // Colour patches: the wall is divided into irregular patches, each with its own colour. scripts/colours.mjs adds
   // [colour group, strength, brightness] to each photo. The purest photos go in the middle of a patch and
@@ -94,11 +99,21 @@
   //              red        amber      gold       green      teal       blue       violet     pink       dark       light
   const COLOURS = ['#a3171f', '#c0600f', '#b08a14', '#1d7048', '#137a9c', '#1f35b0', '#6a24b0', '#b81a7c', '#1d1b19', '#d9d4ca'];
   const DARK = 8, LIGHT = 9;
-  function colourPatches(pool) {
+  // everyPhoto: show the whole list, not a sample. Common colours get more patches, and no photo comes back until the
+  // rest of its colour has been shown.
+  function colourPatches(pool, everyPhoto) {
     const full = Array.from({ length: 10 }, () => []);
     for (const p of pool) full[p[7] ?? DARK].push(p);
+    const ORDER = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT], FEW = 12;
+    // A handful of photos can't fill a patch, so they join the biggest neighbouring colour
+    if (everyPhoto) for (const g of ORDER) if (full[g].length && full[g].length <= FEW) {
+      const near = g < DARK ? [(g + 1) % 8, (g + 7) % 8, DARK, LIGHT] : [DARK, LIGHT, 0, 1, 2, 3, 4, 5, 6, 7];
+      const to = near.find(n => n !== g && full[n].length > FEW);
+      if (to !== undefined) full[to].push(...full[g].splice(0));
+    }
     full.forEach((l, g) => l.sort((a, b) => g === DARK ? a[8] - b[8] || a[9] - b[9] : g === LIGHT ? b[9] - a[9] : b[8] - a[8]));
-    const groups = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT].filter(g => full[g].length > 12), left = full.map(l => l.slice());
+    const kinds = ORDER.filter(g => full[g].length > (everyPhoto ? 0 : FEW));
+    const groups = everyPhoto ? shares(kinds, kinds.map(g => full[g].length)) : kinds, left = full.map(l => l.slice());
     const seed = Math.random() * 1e4 | 0, SIZE = 3.4, recent = [], shoot = p => p[3] + (p[4] || '').replace(/[\s\d#()-]+$/, '');
     const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed) * 43758.5453; return v - Math.floor(v); };
     // Stepping 1 across and 3 down the list of colours keeps touching patches different
@@ -124,10 +139,19 @@
     };
   }
 
-  function startWall(wall, pool) {
+  // Repeats each colour by its share of the photos (at most 4 times), spread out: red dark blue dark amber dark ...
+  function shares(kinds, sizes) {
+    const total = sizes.reduce((a, b) => a + b, 0);
+    return kinds.flatMap((g, k) => {
+      const n = Math.max(1, Math.min(4, Math.round(sizes[k] / total * 20)));
+      return Array.from({ length: n }, (_, i) => [(i + (k + 0.5) / kinds.length) / n, g]);
+    }).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  }
+
+  function startWall(wall, pool, everyPhoto) {
     const GAP = 3, calm = matchMedia('(prefers-reduced-motion: reduce)');
     let W, H, colW, cols = [], ox = 0, oy = 0, vx = 0, vy = 0, from = null, moved = 0, idle = 90, last = performance.now(), raf = 0;
-    const patches = colourPatches(pool);
+    const patches = colourPatches(pool, everyPhoto);
     // x, y: where the tile sits on the endless wall, which decides its colour
     const tile = (x, y) => {
       const { p, hex } = patches(x / colW, y / colW), i = current.push(p) - 1, h = Math.round((colW - GAP) * (p[6] || 0.667));
@@ -196,7 +220,7 @@
     const ro = new ResizeObserver(build);
     build(); ro.observe(wall);
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); for (const k in events) removeEventListener(k, events[k]); document.body.classList.remove('home'); leaveHome = () => {}; };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); for (const k in events) removeEventListener(k, events[k]); document.body.classList.remove('wall-page'); view.replaceChildren(); leaveWall = () => {}; };
   }
 
   // Festivals & series: covers
@@ -243,10 +267,13 @@
     const s = index.sections.find(x => x.slug === slug);
     setTitle(`${s.title}, ${span(s.years)}`);
     let list = await getJSON(`data/sections/${slug}.json`);
+    if (here() !== slug) return;                 // moved to another page while loading
     const years = s.newest ? s.years.slice().reverse() : s.years;
     if (s.newest) list = list.slice().reverse();
     current = [];
-    const parts = [head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count} photographs`))];
+    const title = head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count.toLocaleString()} photographs`));
+    if (s.wall) return showWall(title, `${s.name} photographs`, list, true);
+    const parts = [title];
     const jump = el('nav', { class: 'jump' }, ...years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); jumpTo(`y${slug}-${y}`); } }, y)));
     if (s.years.length > 1) parts.push(jump);
     parts.push(...grouped(years.map(y => ({ id: `y${slug}-${y}`, label: y, list: list.filter(p => p[3].startsWith(y)) })), list.length > LONG_PAGE && years.length > 1));
@@ -482,7 +509,7 @@
   function route() {
     if (location.hash.startsWith('#/')) history.replaceState(null, '', newAddress(location.hash));
     closeLb();
-    leaveHome();
+    leaveWall();
     const h = here(), slug = index.sections.some(s => s.slug === h) ? h : '';
     const top = slug ? (GENERAL.includes(slug) && !['more-festivals', 'parties-awards'].includes(slug) ? slug : 'festivals') : /^\d/.test(h) ? 'archive' : h.startsWith('tag/') ? 'tags' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === (top ? `/${top}/` : '/')));
