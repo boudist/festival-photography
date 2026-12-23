@@ -11,7 +11,10 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { shard: ${{ fromJSON(github.event.head_commit.message && contains(github.event.head_commit.message, '[one job]') && '[0]' || '[0,1,2,3,4,5]') }} }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +26,7 @@ jobs:
           git show FETCH_HEAD:title-tags/token.enc > "$RUNNER_TEMP/token.enc"
       - run: node credits/scan.mjs
         env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           TOKEN_FILE: ${{ runner.temp }}/token.enc
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
           FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
@@ -33,4 +37,4 @@ jobs:
           git add credits
           git diff --cached --quiet && exit 0
           git commit -m "Photo credits: results [skip ci]"
-          git push || (git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
+          for i in 1 2 3 4 5 6; do git push && exit 0; git pull --rebase origin "${GITHUB_REF_NAME}"; sleep $((RANDOM % 8)); done; exit 1

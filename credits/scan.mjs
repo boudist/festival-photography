@@ -79,9 +79,12 @@ function header(b) {
   }
   return { more: i + 65536 };
 }
+const seen = {};      // how Flickr answered, for the log
 async function fetchHeader(url, size = 131072, tries = 5) {
   try {
-    const r = await fetch(url, { headers: { Range: `bytes=0-${size - 1}` } });
+    const r = await fetch(url, { headers: { Range: `bytes=0-${size - 1}` }, signal: AbortSignal.timeout(30000) });
+    seen[r.status] = (seen[r.status] || 0) + 1;
+    if (r.status === 429) await sleep(Math.min(+r.headers.get('retry-after') || 20, 120) * 1000);
     if (r.status === 404 || r.status === 410) return null;
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const chunks = [];
@@ -92,6 +95,7 @@ async function fetchHeader(url, size = 131072, tries = 5) {
     if (n < size || size > 8e6) return b;
     return fetchHeader(url, Math.max(h.more, size * 2), tries);
   } catch (e) {
+    if (!/^HTTP/.test(e.message)) seen[e.name] = (seen[e.name] || 0) + 1;
     if (tries <= 1) return null;
     await sleep(2000 * (6 - tries));
     return fetchHeader(url, size, tries - 1);
@@ -133,24 +137,17 @@ async function main() {
     .filter(p => p.media !== 'video' && +p.ispublic);
   all = [...new Map(all.map(p => [p.id, p])).values()];
   if (run.limit) { const step = Math.max(1, Math.floor(all.length / run.limit)); all = all.filter((_, i) => i % step === 0); }
+  const [shard, of] = (process.env.SHARD || '0/1').split('/').map(Number);
+  all = all.filter((_, i) => i % of === shard);
   console.log(`Photos to check: ${all.length}`);
-
-  const inAlbums = {}, albums = {};
-  for (let page = 1, n = 1; page <= n; page++) {
-    const j = await call('flickr.photosets.getList', { user_id: USER, per_page: '500', page: String(page) });
-    n = j.photosets.pages;
-    for (const s of j.photosets.photoset) albums[s.id] = s.title._content;
-  }
-  for (const id of run.limit ? [] : Object.keys(albums))
-    for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: id, user_id: USER }, 'photoset')) (inAlbums[p.id] ||= []).push(id);
 
   const tmp = `${process.env.RUNNER_TEMP || '/tmp'}/heads`;
   const embedded = {};
   let noFile = 0;
-  for (let at = 0; at < all.length; at += 2000) {
+  for (let at = 0; at < all.length; at += 500) {
     await rm(tmp, { recursive: true, force: true });
     await mkdir(tmp, { recursive: true });
-    await pool(all.slice(at, at + 2000), 16, async p => {
+    await pool(all.slice(at, at + 500), 4, async p => {
       const b = p.url_o && await fetchHeader(p.url_o);
       if (!b) { noFile++; return; }
       await writeFile(`${tmp}/${p.id}.jpg`, b);
@@ -159,12 +156,12 @@ async function main() {
     const { stdout } = await promisify(execFile)('exiftool', ['-json', '-G1', '-a', '-q', '-q', '-m', ...FIELDS.map(x => '-' + x), tmp], { maxBuffer: 1 << 29 })
       .catch(e => { if (e.stdout) return e; throw new Error('exiftool failed'); });
     for (const { SourceFile, ...rest } of JSON.parse(stdout || '[]')) embedded[SourceFile.split('/').pop().replace('.jpg', '')] = rest;
-    console.log(`${Math.min(at + 2000, all.length)} checked`);
+    console.log(`${Math.min(at + 500, all.length)} checked ${JSON.stringify(seen)}`);
   }
   console.log(`Files read: ${all.length - noFile}, not readable: ${noFile}`);
   const photos = all.map(p => ({ id: p.id, public: +p.ispublic, title: p.title, desc: p.description?._content || '', tags: p.tags || '', taken: p.datetaken,
-    uploaded: +p.dateupload, views: +p.views || 0, thumb: p.url_n || p.url_m || '', original: !!p.url_o, albums: inAlbums[p.id] || [], file: embedded[p.id] || null }));
-  await seal(`${run.step}.enc`, gzipSync(JSON.stringify({ albums, photos })));
+    uploaded: +p.dateupload, views: +p.views || 0, thumb: p.url_n || p.url_m || '', original: !!p.url_o, file: embedded[p.id] || null }));
+  await seal(`public-${shard}.enc`, gzipSync(JSON.stringify({ photos })));
   console.log('Saved, encrypted');
 }
 await main().catch(e => { console.error('Failed:', e.message?.startsWith('flickr.') || /exiftool|Unknown/.test(e.message) ? e.message : e.name); process.exit(1); });
