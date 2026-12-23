@@ -172,6 +172,23 @@ if (process.env.REPORT) {
     if (w) wordCount.set(w, (wordCount.get(w) || 0) + 1);
     if (MUSIC.test(`${p.title} ${p.tags} ${p.description?._content || ''}`)) music++;
   }
+  // Where each section's photos come from, by day: tag, title or album (named)
+  for (const { s: sc, ids } of found) {
+    if (!['v-festival', 'sound-relief', 'come-together', 'great-escape', 'more-festivals'].includes(sc.slug)) continue;
+    const rules = (sc.tags || []).map(norm), words = (sc.title_keywords || []).map(w => w.toLowerCase());
+    const inAlbum = new Map();
+    for (const set of sets.filter(x => titleHit(x.title._content, (sc.album_keywords || []).map(w => w.toLowerCase()))))
+      for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) (inAlbum.get(p.id) || inAlbum.set(p.id, []).get(p.id)).push(set.title._content);
+    const byDay = new Map();
+    for (const id of ids) {
+      const p = byId.get(id); if (!p) continue;
+      const how = hasTag(p, rules) ? 'tag' : (words.length && titleHit(p.title || '', words)) ? 'title' : `album: ${(inAlbum.get(id) || ['?']).join(' + ')}`;
+      const k = `${p.datetaken.slice(0, 10)} | ${how}`;
+      const e = byDay.get(k) || byDay.set(k, { n: 0, t: p.title }).get(k); e.n++;
+    }
+    console.log(`\n=== SOURCES ${sc.name} ===`);
+    for (const [k, e] of [...byDay].sort()) console.log(`${k} | ${e.n} | e.g. ${e.t}`);
+  }
   // Kept photos with no section of their own: which festivals are they from?
   {
     const loose = keep.filter(p => !sectionOf.has(p.id));
