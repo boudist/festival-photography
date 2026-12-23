@@ -1,16 +1,28 @@
-// Works out the main colour of every photo on the site, from Flickr's tiny 100px thumbnails.
-// Results are kept in cache/colours.json, so each photo is only ever looked at once.
+// Sorts the homepage photos by colour. Runs after fetch-flickr.mjs, before the site is published.
+// It works out the main colour of every photo from Flickr's tiny 100px thumbnails, then re-draws
+// site/data/pool.json as a random selection with a fair share of each colour.
+//
+// Colours are kept in cache/colours.json, so each photo is only ever looked at once:
 //   { photoId: [hue 0-23 (15 degrees each), strength 0-99, brightness 0-99] }
-import { readFile, writeFile } from 'node:fs/promises';
+// Each photo in pool.json gets three extra values on the end: colour group, strength, brightness.
+// Groups match COLOURS in site/app.js. If this script fails, the wall still works, just without patches.
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
-const SITE = process.env.SITE || 'https://festival-photography.com/data/';
-const CACHE = 'cache/colours.json', AT_ONCE = 12, MINUTES = +(process.env.MINUTES || 12);
-const cache = JSON.parse(await readFile(CACHE, 'utf8').catch(() => '{}'));
-const get = p => fetch(SITE + p).then(r => r.json());
+const CACHE = 'cache/colours.json', DATA = 'site/data/', AT_ONCE = 12, MINUTES = +(process.env.MINUTES || 12);
+const PER_GROUP = 320;
+//               red      amber   gold    green    teal      blue      violet    pink      (first and last hue)
+const GROUPS = [[23, 0], [1, 2], [3, 4], [5, 11], [12, 14], [15, 16], [17, 20], [21, 22]];
+const DARK = 8, LIGHT = 9;
+const groupOf = ([h, strength, bright]) => {
+  const enough = h > 2 && h < 12 ? 7 : 15;           // gold and green stage light is rare, so it gets in more easily
+  if (strength < enough) return bright < 40 ? DARK : LIGHT;
+  return GROUPS.findIndex(([a, b]) => a <= b ? h >= a && h <= b : h >= a || h <= b);
+};
 
-const index = await get('index.json');
-const photos = (await Promise.all(Object.keys(index.years).map(y => get(`years/${y}.json`)))).flat();
+const json = async p => JSON.parse(await readFile(p, 'utf8'));
+const cache = await json(CACHE).catch(() => ({}));
+const photos = (await Promise.all((await readdir(DATA + 'years')).map(f => json(`${DATA}years/${f}`)))).flat();
 
 async function mainColour(p) {
   const r = await fetch(`https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}_t.jpg`);
@@ -36,7 +48,6 @@ async function mainColour(p) {
 }
 
 const todo = photos.filter(p => !cache[p[0]]), end = Date.now() + MINUTES * 60e3, errors = {};
-console.log(`${photos.length} photos, ${todo.length} to look at`);
 let done = 0, failed = 0;
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   while (todo.length && Date.now() < end && !(failed > 60 && failed > done)) {
@@ -45,6 +56,17 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     catch (e) { failed++; errors[e.message] = (errors[e.message] || 0) + 1; }
   }
 }));
-console.log({ done, failed, errors, left: todo.length });
+console.log(`Colours: ${photos.length} photos, ${done} new, ${failed} failed`, errors);
 await writeFile(CACHE, '{\n' + Object.entries(cache).map(([k, v]) => `"${k}":[${v}]`).join(',\n') + '\n}\n');
-if (process.env.PHOTOS_OUT) await writeFile(process.env.PHOTOS_OUT, JSON.stringify({ total: index.total, years: Object.keys(index.years).length, note: { done, failed, errors }, photos }));
+
+const groups = Array.from({ length: 10 }, () => []);
+for (const p of photos) if (cache[p[0]]) { const g = groupOf(cache[p[0]]); groups[g].push([...p.slice(0, 7), g, cache[p[0]][1], cache[p[0]][2]]); }
+const pool = groups.flatMap((list, g) => {
+  const neutral = g >= DARK;                          // dark and light patches want the least colour, the rest want the most
+  const best = list.sort((a, b) => neutral ? a[8] - b[8] : b[8] - a[8]).slice(0, neutral ? 2000 : 700);
+  for (let i = best.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [best[i], best[j]] = [best[j], best[i]]; }
+  return best.slice(0, PER_GROUP);
+});
+console.log('Homepage photos per colour:', groups.map(l => Math.min(l.length, PER_GROUP)).join(', '));
+if (pool.length < 500) throw new Error('Too few photos have a colour, so the homepage keeps its plain random selection');
+await writeFile(DATA + 'pool.json', JSON.stringify(pool));

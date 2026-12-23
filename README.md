@@ -7,7 +7,7 @@ No database, no CMS, no server. You keep uploading and tagging on Flickr; the si
 
 | Page | What it shows | Where the photos come from |
 |---|---|---|
-| **Random** (home) | One big photo + a grid of 30, new random picks on every reload. "More" loads another 30. | A random 2,000 drawn from *all* your public photos, re-drawn every week |
+| **Random** (home) | An endless wall of photos that runs in every direction, in patches of colour that land differently on every visit. | About 2,500 photos drawn from the whole site with a fair share of each colour, re-drawn every week (`scripts/colours.mjs`) |
 | **Festivals** | Cover tiles: Splendour, Laneway, Big Day Out, Purple Sneakers | Flickr tags and/or albums (see `sections.json`) |
 | **Crowds** | All crowd shots, grouped by year | Tags `crowd`, `crowds`, `audience` |
 | **Archive** | Every year with a count bar and month links. Year and month pages show the photos. | Date taken on every public photo |
