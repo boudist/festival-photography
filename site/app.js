@@ -104,8 +104,8 @@
   function colourPatches(pool, everyPhoto) {
     const full = Array.from({ length: 10 }, () => []);
     for (const p of pool) full[p[7] ?? DARK].push(p);
-    const ORDER = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT], FEW = 12;
-    // A handful of photos can't fill a patch, so they join the scarcest colour next to them on the colour wheel
+    const ORDER = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT], FEW = everyPhoto ? 24 : 12;   // a patch holds up to about 20 photos
+    // Too few photos to fill a patch would show twice in it, so they join the scarcest colour next to them on the colour wheel
     for (let g; everyPhoto && (g = full.findIndex(l => l.length && l.length <= FEW)) >= 0;) {
       const has = n => n !== g && full[n].length, size = (m, n) => full[m].length - full[n].length;
       const to = [(g + 1) % 8, (g + 7) % 8].filter(n => g < DARK && has(n)).sort(size)[0] ?? ORDER.filter(has).sort(size).at(-1);
