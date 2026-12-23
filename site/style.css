@@ -106,3 +106,9 @@ main > .section-head:first-child { padding-top:32px; }
 .fold[aria-expanded="true"]::after { content:'–'; }
 .fold .mute { font-family:Almarai, Helvetica, sans-serif; font-size:13px; }
 .fold:hover { color:var(--mute); }
+
+/* The plain version of each page (scripts/build-pages.mjs) is for search engines and browsers without scripts */
+.js .plain { display:none; }
+.plain { padding:0 20px; }
+.plain figure { margin:0 0 20px; }
+.plain img { max-width:100%; }

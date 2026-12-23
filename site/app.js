@@ -1,4 +1,6 @@
 // Festival Photography: a tiny static app. All data lives in /data, refreshed weekly from Flickr.
+// Every page has a real address (/laneway/, /2008/02/, /tag/faker/), made by scripts/build-pages.mjs. Links inside the
+// site swap the page without reloading. Old addresses with a # still work.
 // Photo record: [id, server, secret, "YYYY-MM-DD", title, sectionIndex, heightOverWidth]
 (() => {
   const FLICKR_USER = 'dreadfuldan';
@@ -7,11 +9,12 @@
   const cache = {};
   let index = null, current = [], lbIndex = 0;
 
-  const getJSON = path => cache[path] ||= (window.__DATA?.[path] ? Promise.resolve(window.__DATA[path]) : fetch(path, path === 'data/index.json' ? { cache: 'no-cache' } : {}).then(r => r.json()));
+  const getJSON = path => cache[path] ||= (window.__DATA?.[path] ? Promise.resolve(window.__DATA[path]) : fetch('/' + path, path === 'data/index.json' ? { cache: 'no-cache' } : {}).then(r => r.json()));
   const url = (p, size) => `https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}${size ? '_' + size : ''}.jpg`;
   const flickrLink = p => `https://www.flickr.com/photos/${FLICKR_USER}/${p[0]}/`;
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const niceDate = d => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+  const monthPath = d => `/${d.slice(0, 4)}/${d.slice(5, 7)}/`;
   const monthName = ym => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -21,9 +24,12 @@
     n.append(...kids);
     return n;
   }
+  // Describes the photo for search engines and screen readers: title, festival, date (same as in build-pages.mjs)
+  const GENERAL = ['more-festivals', 'gigs', 'parties-awards', 'people', 'crowds'];
+  const altText = p => [p[4], GENERAL.includes(index.sections[p[5]]?.slug) ? '' : sectionName(p), niceDate(p[3])].filter(Boolean).join(', ');
   // Older uploads lack big sizes, so step down until one loads.
   function img(p, sizes, eager) {
-    const i = el('img', { alt: p[4] || `Photograph, ${niceDate(p[3])}`, decoding: 'async', loading: eager ? 'eager' : 'lazy' });
+    const i = el('img', { alt: altText(p), decoding: 'async', loading: eager ? 'eager' : 'lazy' });
     let k = 0;
     i.addEventListener('error', () => { if (++k < sizes.length) i.src = url(p, sizes[k]); });
     i.addEventListener('load', () => i.classList.add('loaded'));
@@ -80,7 +86,7 @@
     current = [];
     leaveHome = startWall(wall, pool);
   }
-  const isHome = () => /^#?\/?$/.test(location.hash);
+  const isHome = () => !here();
 
   // Colour patches: the wall is divided into irregular patches, each with its own colour. scripts/colours.mjs adds
   // [colour group, strength, brightness] to each photo. The purest photos go in the middle of a patch and
@@ -197,7 +203,7 @@
   function renderSections() {
     const list = index.sections.filter(s => !['crowds', 'people', 'gigs', 'parties-awards'].includes(s.slug));
     view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
-      el('a', { class: 'cell', href: `#/s/${s.slug}` },
+      el('a', { class: 'cell', href: `/${s.slug}/` },
         el('div', { class: 'frame' }, img(coverOf(s), THUMB)),
         el('div', { class: 'cap strong' }, s.name),
         el('div', { class: 'cap' }, `${span(s.years)} · ${s.count} photographs`)))));
@@ -234,9 +240,8 @@
   const jumpTo = id => { const h = document.getElementById(id); h?.open?.(); h?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   async function renderSection(slug) {
-    if (slug === 'backstage-portraits') { location.replace('#/s/people'); return; }   // old address
     const s = index.sections.find(x => x.slug === slug);
-    if (!s) return renderSections();
+    setTitle(`${s.title}, ${span(s.years)}`);
     let list = await getJSON(`data/sections/${slug}.json`);
     const years = s.newest ? s.years.slice().reverse() : s.years;
     if (s.newest) list = list.slice().reverse();
@@ -256,28 +261,29 @@
       el('ol', { class: 'years' }, ...years.map(y => {
         const months = Object.keys(index.months).filter(m => m.startsWith(y));
         return el('li', {},
-          el('a', { class: 'yr', href: `#/y/${y}` }, y),
+          el('a', { class: 'yr', href: `/${y}/` }, y),
           el('div', { class: 'bar' }, el('i', { style: `width:${index.years[y] / max * 100}%` })),
           el('span', { class: 'mute' }, index.years[y].toLocaleString()),
-          el('div', { class: 'months' }, ...months.map(m => el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
+          el('div', { class: 'months' }, ...months.map(m => el('a', { href: monthPath(m) }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
       })));
   }
 
   async function renderYear(key) {
     const y = key.slice(0, 4);
     if (!index.years[y]) return renderArchive();
+    setTitle(`Festival and gig photos from ${key.length > 4 ? monthName(key) : key}`);
     const list = (await getJSON(`data/years/${y}.json`)).filter(p => p[3].startsWith(key));
     const years = Object.keys(index.years).sort(), i = years.indexOf(y);
     const nav = el('span', { class: 'mute' },
-      years[i - 1] ? el('a', { href: `#/y/${years[i - 1]}` }, `← ${years[i - 1]}`) : '', '   ',
-      years[i + 1] ? el('a', { href: `#/y/${years[i + 1]}` }, `${years[i + 1]} →`) : '');
+      years[i - 1] ? el('a', { href: `/${years[i - 1]}/` }, `← ${years[i - 1]}`) : '', '   ',
+      years[i + 1] ? el('a', { href: `/${years[i + 1]}/` }, `${years[i + 1]} →`) : '');
     current = [];
     const parts = [head(key.length > 4 ? monthName(key) : y, nav)];
     const months = [...new Set(list.map(p => p[3].slice(0, 7)))];
     if (key.length === 4 && months.length > 1) parts.push(el('nav', { class: 'jump' }, ...months.map(m => el('a', { href: `#m${m}`, onclick: e => { e.preventDefault(); jumpTo(`m${m}`); } }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
     if (key.length === 4) {
       const big = list.length > LONG_PAGE && months.length > 1;
-      const groups = grouped(months.map(m => ({ id: `m${m}`, label: big ? MONTHS[+m.slice(5) - 1] : el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1]), list: list.filter(p => p[3].startsWith(m)) })), big);
+      const groups = grouped(months.map(m => ({ id: `m${m}`, label: big ? MONTHS[+m.slice(5) - 1] : el('a', { href: monthPath(m) }, MONTHS[+m.slice(5) - 1]), list: list.filter(p => p[3].startsWith(m)) })), big);
       parts.push(...groups);
     } else {
       // One month: load in batches so a very busy month stays quick
@@ -295,11 +301,13 @@
     const tags = await getJSON('data/tags.json');
     const byName = tags.slice().sort((a, b) => a[0].localeCompare(b[0]));
     view.replaceChildren(head('Tags', el('span', { class: 'mute' }, `${tags.length.toLocaleString()} tags`)),
-      el('div', { class: 'taglist' }, ...byName.map(([t, n]) => el('a', { href: `#/t/${t}` }, t, el('span', { class: 'mute' }, ` ${n}`)))));
+      el('div', { class: 'taglist' }, ...byName.map(([t, n]) => el('a', { href: `/tag/${t}/` }, t, el('span', { class: 'mute' }, ` ${n}`)))));
   }
   async function renderTag(t) {
-    const list = await getJSON(`data/tag/${t}.json`).catch(() => null);
+    const [list, tags] = await Promise.all([getJSON(`data/tag/${encodeURIComponent(t)}.json`).catch(() => null), getJSON('data/tags.json')]);
     if (!list) return renderTags();
+    const name = tags.find(x => x[0] === t)?.[2] || t;   // "Kings of Leon" rather than "kingsofleon", when known
+    setTitle(`${name} photos`);
     const order = list.slice().reverse();
     current = [];
     let pos = 0;
@@ -308,7 +316,7 @@
     const add = () => { grid.add(cells(order.slice(pos, pos + BATCH * 2))); pos += BATCH * 2; if (pos >= order.length) more.remove(); };
     more.addEventListener('click', add);
     add();
-    view.replaceChildren(head(t, el('span', { class: 'mute' }, `${list.length.toLocaleString()} photographs  ·  `, el('a', { href: '#/tags' }, 'All tags'))),
+    view.replaceChildren(head(name, el('span', { class: 'mute' }, `${list.length.toLocaleString()} photographs  ·  `, el('a', { href: '/tags/' }, 'All tags'))),
       grid.el, el('div', { class: 'more-wrap' }, more));
   }
 
@@ -316,7 +324,7 @@
   // Search row: [id, server, secret, date, title, sectionIndex, ratio, "tags · caption"]
   let searchReady = null;
   const loadSearch = () => searchReady ||= Promise.all([
-    new Promise((ok, fail) => { const sc = el('script', { src: 'vendor/minisearch.min.js' }); sc.addEventListener('load', ok); sc.addEventListener('error', fail); document.head.append(sc); }),
+    new Promise((ok, fail) => { const sc = el('script', { src: '/vendor/minisearch.min.js' }); sc.addEventListener('load', ok); sc.addEventListener('error', fail); document.head.append(sc); }),
     getJSON('data/search.json')
   ]).then(([, rows]) => {
     const ms = new MiniSearch({
@@ -342,7 +350,8 @@
     let timer = 0;
     const run = () => {
       const q = input.value.trim(), f = fest.value, y = year.value;
-      history.replaceState(null, '', `#/search${q ? '/' + encodeURIComponent(q) : ''}`);
+      if (here() !== 'search') return;             // moved to another page while loading
+      history.replaceState(null, '', `/search/${q ? '?q=' + encodeURIComponent(q) : ''}`);
       const keep = p => (f === '' || String(p[5]) === f) && (y === '' || p[3].startsWith(y));
       let list;
       if (q) list = ms.search(q).map(r => rows[r.id]).filter(keep);
@@ -436,14 +445,14 @@
       p[4] ? el('div', { class: 'title' }, p[4]) : '',
       capt,
       el('div', {},
-        sec ? el('a', { href: `#/s/${index.sections[p[5]].slug}` }, sec) : '', sec ? '  ·  ' : '',
-        el('a', { href: `#/y/${p[3].slice(0, 7)}` }, niceDate(p[3])), '  ·  ',
+        sec ? el('a', { href: `/${index.sections[p[5]].slug}/` }, sec) : '', sec ? '  ·  ' : '',
+        el('a', { href: monthPath(p[3]) }, niceDate(p[3])), '  ·  ',
         el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')),
       meta, tagRow));
     exifLine(p).then(t => { if (current[lbIndex] === p) meta.textContent = t; });
     getJSON(`data/captions/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => { if (current[lbIndex] === p) capt.textContent = all[p[0]] || ''; });
     getJSON(`data/tags/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => {
-      if (current[lbIndex] === p) tagRow.replaceChildren(...(all[p[0]] || []).map(t => el('a', { href: `#/t/${t}` }, t)));
+      if (current[lbIndex] === p) tagRow.replaceChildren(...(all[p[0]] || []).map(t => el('a', { href: `/tag/${t}/` }, t)));
     });
   }
   const step = d => { lbIndex = (lbIndex + d + current.length) % current.length; showLb(); };
@@ -456,29 +465,53 @@
     if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
   });
 
+  // Page titles match the ones build-pages.mjs writes
+  const setTitle = t => { document.title = `${t} · Daniel Boud`; };
+  // The current address without its slashes: '' for the homepage, 'laneway', '2008/02', 'tag/faker'
+  const here = () => { try { return decodeURIComponent(location.pathname).replace(/^\/+|\/+$|index\.html$/g, ''); } catch { return ''; } };
+
+  // Old addresses: /#/s/laneway, /#/y/2008-02, /#/t/faker, /#/search/pulp
+  function newAddress(hash) {
+    let h = hash.replace(/^#\/?/, '').replace(/\/$/, '');
+    if (h.startsWith('search/')) return `/search/?q=${h.slice(7)}`;
+    if (h === 's/backstage-portraits') h = 's/people';
+    h = h.replace(/^s\//, '').replace(/^t\//, 'tag/').replace(/^y\/(\d{4})-?/, '$1/').replace(/\/$/, '');
+    return h ? `/${h}/` : '/';
+  }
+
   function route() {
+    if (location.hash.startsWith('#/')) history.replaceState(null, '', newAddress(location.hash));
     closeLb();
     leaveHome();
-    const h = location.hash.replace(/^#\/?/, '');
-    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/gigs') ? 's/gigs' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h.startsWith('search') ? 'search' : h;
-    document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
+    const h = here(), slug = index.sections.some(s => s.slug === h) ? h : '';
+    const top = slug ? (GENERAL.includes(slug) && !['more-festivals', 'parties-awards'].includes(slug) ? slug : 'festivals') : /^\d/.test(h) ? 'archive' : h.startsWith('tag/') ? 'tags' : h;
+    document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === (top ? `/${top}/` : '/')));
     window.scrollTo(0, 0);
-    if (h === 'festivals') renderSections();
-    else if (h === 'archive') renderArchive();
-    else if (h === 'info') renderInfo();
-    else if (h === 'tags') renderTags();
+    if (slug) renderSection(slug);
+    else if (/^\d{4}(\/\d\d)?$/.test(h)) renderYear(h.replace('/', '-'));
+    else if (h.startsWith('tag/')) renderTag(h.slice(4).toLowerCase());
+    else if (h === 'festivals') { setTitle('Music festival photos'); renderSections(); }
+    else if (h === 'archive') { const ys = Object.keys(index.years).sort(); setTitle(`Archive by date, ${ys[0]} to ${ys.at(-1)}`); renderArchive(); }
+    else if (h === 'info') { setTitle('About the archive'); renderInfo(); }
+    else if (h === 'tags') { setTitle('Artists, places and tags'); renderTags(); }
     else if (h === 'pick') renderPick();
-    else if (h === 'search' || h.startsWith('search/')) renderSearch(decodeURIComponent(h.slice(7)));
-    else if (h.startsWith('t/')) renderTag(decodeURIComponent(h.slice(2)).replace(/[^a-z0-9]/g, ''));
-    else if (h.startsWith('s/')) renderSection(h.slice(2));
-    else if (h.startsWith('y/')) renderYear(h.slice(2));
-    else renderHome();
+    else if (h === 'search') { setTitle('Search the archive'); renderSearch(new URLSearchParams(location.search).get('q') || ''); }
+    else { if (h) history.replaceState(null, '', '/'); setTitle('Festival Photography'); renderHome(); }
   }
+
+  // Links inside the site change the page without a reload; new-tab clicks and other sites work as normal
+  document.addEventListener('click', e => {
+    const a = e.target.closest?.('a[href^="/"]');
+    if (!a || a.target || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (a.href !== location.href) history.pushState(null, '', a.getAttribute('href'));
+    route();
+  });
 
   // Keep the header height in a CSS variable so the year links can stick just below it
   const topBar = document.querySelector('.top');
   new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', topBar.offsetHeight + 'px')).observe(topBar);
 
-  getJSON('data/index.json').then(d => { index = d; route(); window.addEventListener('hashchange', route); })
+  getJSON('data/index.json').then(d => { index = d; route(); window.addEventListener('popstate', route); })
     .catch(() => { view.textContent = 'Could not load photographs.'; });
 })();

@@ -41,7 +41,7 @@ async function call(method, params, tries = 3) {
 async function pages(method, params, key) {
   const out = [];
   for (let page = 1, n = 1; page <= n; page++) {
-    const j = await call(method, { ...params, extras: 'date_taken,date_upload,media,tags,url_z,description', per_page: '500', page: String(page) });
+    const j = await call(method, { ...params, extras: 'date_taken,date_upload,media,tags,url_z,url_l,description', per_page: '500', page: String(page) });
     n = j[key].pages;
     out.push(...j[key].photo);
   }
@@ -275,6 +275,8 @@ for (const p of missing) {
 }
 await mkdir(new URL('cache', root), { recursive: true });
 await writeFile(cacheUrl, JSON.stringify(exif));
+// Photos that have a 1024px size, so build-pages.mjs only picks share previews that exist (not saved to the repo)
+await writeFile(new URL('cache/large.json', root), JSON.stringify(keep.filter(p => p.width_l).map(p => p.id)));
 const stillMissing = keep.filter(p => !(p.id in exif)).length;
 console.log(`Camera details: fetched ${done} this run, ${stillMissing} still to fetch`);
 
@@ -291,7 +293,7 @@ for (const { cfg: s, ids } of sections) {
   const pickFrom = list.filter(p => p[4]).length >= 12 ? list.filter(p => p[4]) : list;
   const covers = [];
   for (let k = 0; k < Math.min(40, pickFrom.length); k++) covers.push(pickFrom[Math.random() * pickFrom.length | 0]);
-  sectionMeta.push({ slug: s.slug, name: s.name, newest: !!s.newest_first, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover, covers: [...new Set(covers)] });
+  sectionMeta.push({ slug: s.slug, name: s.name, title: s.page_title || `${s.name} photos`, newest: !!s.newest_first, count: list.length, years: [...new Set(list.map(p => p[3].slice(0, 4)))], cover, covers: [...new Set(covers)] });
   console.log(`${s.name}: ${list.length}`);
 }
 

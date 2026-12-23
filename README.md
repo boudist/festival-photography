@@ -15,6 +15,8 @@ No database, no CMS, no server. You keep uploading and tagging on Flickr; the si
 
 Click any photo for a full-screen white lightbox (arrow keys, Esc, "View on Flickr").
 
+Every festival, year, month and tag has its own address, such as `/laneway/`, `/2008/02/` or `/tag/faker/`, with its own title, description and preview photo for shared links. `scripts/build-pages.mjs` makes these after each refresh, along with `sitemap.xml` for search engines. Old addresses with a `#` still work.
+
 ## Cost
 
 | Item | Cost |
@@ -41,13 +43,15 @@ Click any photo for a full-screen white lightbox (arrow keys, Esc, "View on Flic
 - **Nothing**, unless you want it. Every Monday ~5am Sydney the site re-pulls from Flickr.
 - **To add a photo to a section:** tag it on Flickr (e.g. `splendour`, `crowd`). It appears after the next weekly run (or click *Run workflow* to do it now).
 - **To add a new section** (e.g. Falls, Golden Plains, Vivid): copy a block in `sections.json`, change `slug`, `name`, `tags`. Sections appear on the Festivals page automatically.
-- **To pick a section's cover photo:** add `"cover": "<flickr photo id>"` to that block.
+- **To pick the photo shown when a section's link is shared:** add `"cover": "<flickr photo id>"` to that block.
+- **To change how a section is titled in Google:** set `"page_title"` in that block.
 - **To hide a photo everywhere:** add its ID to `"exclude"`. Or simply make it private on Flickr.
 - **Festival filter:** see FILTER.md for exactly which tags and albums put a photo on the site.
 
 ## Files
 
-- `site/` — the website (plain HTML, CSS, JS; no build step)
+- `site/` — the website (plain HTML, CSS, JS). `site/share.jpg` is the preview picture for the homepage
+- `scripts/build-pages.mjs` — copies `site/` to `dist/` and adds a page for every festival, year, month and tag. `dist/` is what goes live
 - `site/data/` — generated photo lists. The copy here is a small demo sample; the weekly job replaces it.
 - `sections.json` — your sections, tags and exclusions
 - `scripts/fetch-flickr.mjs` — the refresh script

@@ -217,6 +217,7 @@
     {
       "slug": "more-festivals",
       "name": "More festivals",
+      "page_title": "More festival photos",
       "tags": [
         "goodvibrations",
         "goodvibes",
@@ -245,6 +246,7 @@
     {
       "slug": "gigs",
       "name": "Gigs",
+      "page_title": "Live gig photos",
       "newest_first": true,
       "tags": [
         "liveatthechapel",
@@ -325,6 +327,7 @@
     {
       "slug": "parties-awards",
       "name": "Parties & Awards",
+      "page_title": "Music party and awards photos",
       "newest_first": true,
       "tags": [
         "modularchristmasparty2005",
@@ -354,6 +357,7 @@
     {
       "slug": "people",
       "name": "People",
+      "page_title": "Festival and band portraits",
       "newest_first": true,
       "tags": [
         "backstage",
@@ -367,6 +371,7 @@
     {
       "slug": "crowds",
       "name": "Crowds",
+      "page_title": "Festival and gig crowd photos",
       "tags": [
         "crowd",
         "audience",
