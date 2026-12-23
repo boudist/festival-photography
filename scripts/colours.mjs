@@ -2,9 +2,11 @@
 // It works out the main colour of every photo from Flickr's tiny 100px thumbnails, then re-draws
 // site/data/pool.json as a random selection with a fair share of each colour.
 //
+// Sections with "wall": true in sections.json (Crowds) are walls too, so all their photos get a colour.
+//
 // Colours are kept in cache/colours.json, so each photo is only ever looked at once:
 //   { photoId: [hue 0-23 (15 degrees each), strength 0-99, brightness 0-99] }
-// Each photo in pool.json gets three extra values on the end: colour group, strength, brightness.
+// Each photo in pool.json and in a wall section gets three extra values on the end: colour group, strength, brightness.
 // Groups match COLOURS in site/app.js. If this script fails, the wall still works, just without patches.
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -14,8 +16,8 @@ const PER_GROUP = 320;
 //               red      amber   gold    green    teal      blue      violet    pink      (first and last hue)
 const GROUPS = [[23, 0], [1, 2], [3, 4], [5, 11], [12, 14], [15, 16], [17, 20], [21, 22]];
 const DARK = 8, LIGHT = 9;
-const groupOf = ([h, strength, bright]) => {
-  const enough = h > 2 && h < 12 ? 7 : 15;           // gold and green stage light is rare, so it gets in more easily
+const groupOf = ([h, strength, bright], other = 15, goldGreen = 7) => {
+  const enough = h > 2 && h < 12 ? goldGreen : other;           // gold and green stage light is rare, so it gets in more easily
   if (strength < enough) return bright < 40 ? DARK : LIGHT;
   return GROUPS.findIndex(([a, b]) => a <= b ? h >= a && h <= b : h >= a || h <= b);
 };
@@ -58,6 +60,19 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
 }));
 console.log(`Colours: ${photos.length} photos, ${done} new, ${failed} failed`, errors);
 await writeFile(CACHE, '{\n' + Object.entries(cache).map(([k, v]) => `"${k}":[${v}]`).join(',\n') + '\n}\n');
+
+// A wall section keeps every photo, so faintly coloured ones count as coloured too, or most of the wall would be
+// black and white. One without a colour goes to the edge of the dark patches.
+for (const s of (await json(DATA + 'index.json')).sections.filter(s => s.wall)) {
+  const file = `${DATA}sections/${s.slug}.json`, tally = Array(10).fill(0);
+  const list = (await json(file)).map(p => {
+    const c = cache[p[0]], g = c ? groupOf(c, 6, 5) : DARK;
+    tally[g]++;
+    return [...p.slice(0, 7), g, ...(c ? c.slice(1) : [14, 39])];
+  });
+  await writeFile(file, JSON.stringify(list));
+  console.log(`${s.name} photos per colour:`, tally.join(', '));
+}
 
 const groups = Array.from({ length: 10 }, () => []);
 for (const p of photos) if (cache[p[0]]) { const g = groupOf(cache[p[0]]); groups[g].push([...p.slice(0, 7), g, cache[p[0]][1], cache[p[0]][2]]); }

@@ -372,6 +372,7 @@
       "slug": "crowds",
       "name": "Crowds",
       "page_title": "Festival and gig crowd photos",
+      "wall": true,
       "tags": [
         "crowd",
         "audience",
