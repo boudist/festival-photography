@@ -178,8 +178,6 @@ if (process.env.REPORT) {
     if (w) wordCount.set(w, (wordCount.get(w) || 0) + 1);
     if (MUSIC.test(`${p.title} ${p.tags} ${p.description?._content || ''}`)) music++;
   }
-  for (const d of ['2009-03-01', '2009-03-11']) { const k = keep.filter(p => p.datetaken.startsWith(d)); console.log(`CHECK kept on ${d}: ${k.length} ${k.slice(0, 5).map(p => p.title).join(' | ')}`); }
-  console.log(`CHECK all on 2009-03-01: ${all.filter(p => p.datetaken.startsWith('2009-03-01')).length}, hidden ${hidden.size}`);
   // Where each section's photos come from, by day: tag, title or album (named)
   for (const { s: sc, ids } of found) {
     if (!['v-festival', 'sound-relief', 'come-together', 'great-escape', 'more-festivals'].includes(sc.slug)) continue;
