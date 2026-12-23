@@ -1,6 +1,9 @@
 // Collects who each photo on Daniel's Flickr is credited to: title, description, tags, and the credit fields
 // embedded in the original file (EXIF, IPTC, XMP). READ-ONLY: it cannot change or delete anything.
-// Driven by credits/run.json: { "step": "public" | "private", "limit": 0 }
+// Driven by credits/run.json (public photos only):
+//   { "step": "public", "limit": 0 }   reads every public photo's credits
+//   { "step": "key" }                  saves the key that locks lists sent back here (ids.enc)
+//   { "step": "thumbs" }               gets small previews of the photos listed in ids.enc
 // This repo is public, so results are saved only encrypted (<step>.enc) and only counts are logged.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
@@ -105,11 +108,29 @@ const FIELDS = ['Artist', 'XPAuthor', 'Copyright', 'CopyrightNotice', 'By-line',
   'Headline', 'Title', 'ObjectName', 'SpecialInstructions', 'Instructions', 'UserComment', 'Comment', 'OriginalTransmissionReference', 'PreservedFileName',
   'RawFileName', 'DateTimeOriginal', 'Software', 'CreatorTool'];
 
+const RETURN_KEY = createHash('sha256').update('credits:' + SECRET).digest();
+// ids.enc is iv + tag + AES-256-GCM of {id: preview URL}, locked with RETURN_KEY
+async function thumbs() {
+  const b = Buffer.from((await readFile(f('ids.enc'), 'utf8')).trim(), 'base64');
+  const d = createDecipheriv('aes-256-gcm', RETURN_KEY, b.subarray(0, 12));
+  d.setAuthTag(b.subarray(12, 28));
+  const list = Object.entries(JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString()));
+  const out = {};
+  await pool(list, 16, async ([id, url]) => {
+    if (new URL(url).hostname !== 'live.staticflickr.com') return;
+    const r = await fetch(url);
+    if (r.ok) out[id] = Buffer.from(await r.arrayBuffer()).toString('base64');
+  });
+  console.log(`Previews: ${Object.keys(out).length} of ${list.length}`);
+  await seal('thumbs.enc', gzipSync(JSON.stringify(out)));
+}
+
 async function main() {
-  const wantPublic = run.step === 'public';
-  if (!wantPublic && run.step !== 'private') throw new Error('Unknown step');
+  if (run.step === 'key') return seal('key.enc', gzipSync(JSON.stringify({ key: RETURN_KEY.toString('hex') })));
+  if (run.step === 'thumbs') return thumbs();
+  if (run.step !== 'public') throw new Error('Unknown step');
   let all = (await pages('flickr.people.getPhotos', { user_id: USER, extras: 'date_taken,date_upload,tags,description,media,original_format,views,url_o,url_k,url_l,url_n,url_m' }, 'photos'))
-    .filter(p => p.media !== 'video' && !!+p.ispublic === wantPublic);
+    .filter(p => p.media !== 'video' && +p.ispublic);
   all = [...new Map(all.map(p => [p.id, p])).values()];
   if (run.limit) { const step = Math.max(1, Math.floor(all.length / run.limit)); all = all.filter((_, i) => i % step === 0); }
   console.log(`Photos to check: ${all.length}`);
