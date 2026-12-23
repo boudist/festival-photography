@@ -14,7 +14,8 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: { shard: ${{ fromJSON(github.event.head_commit.message && contains(github.event.head_commit.message, '[one job]') && '[0]' || '[0,1,2,3,4,5]') }} }
+      matrix:
+        shard: ${{ fromJSON(contains(github.event.head_commit.message, '[one job]') && '[0]' || '[0,1,2,3,4,5]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -138,7 +138,7 @@ async function main() {
   all = [...new Map(all.map(p => [p.id, p])).values()];
   if (run.limit) { const step = Math.max(1, Math.floor(all.length / run.limit)); all = all.filter((_, i) => i % step === 0); }
   const [shard, of] = (process.env.SHARD || '0/1').split('/').map(Number);
-  all = all.filter((_, i) => i % of === shard);
+  all = all.filter(p => Number(BigInt(p.id) % BigInt(of)) === shard);
   console.log(`Photos to check: ${all.length}`);
 
   const tmp = `${process.env.RUNNER_TEMP || '/tmp'}/heads`;
