@@ -16,8 +16,8 @@ const PER_GROUP = 320;
 //               red      amber   gold    green    teal      blue      violet    pink      (first and last hue)
 const GROUPS = [[23, 0], [1, 2], [3, 4], [5, 11], [12, 14], [15, 16], [17, 20], [21, 22]];
 const DARK = 8, LIGHT = 9;
-const groupOf = ([h, strength, bright], other = 15, goldGreen = 7) => {
-  const enough = h > 2 && h < 12 ? goldGreen : other;           // gold and green stage light is rare, so it gets in more easily
+const groupOf = ([h, strength, bright], warm = 15, goldGreen = 7, cool = 15) => {
+  const enough = h > 2 && h < 12 ? goldGreen : h < 12 || h === 23 ? warm : cool;           // gold and green stage light is rare, so it gets in more easily
   if (strength < enough) return bright < 40 ? DARK : LIGHT;
   return GROUPS.findIndex(([a, b]) => a <= b ? h >= a && h <= b : h >= a || h <= b);
 };
@@ -61,12 +61,12 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
 console.log(`Colours: ${photos.length} photos, ${done} new, ${failed} failed`, errors);
 await writeFile(CACHE, '{\n' + Object.entries(cache).map(([k, v]) => `"${k}":[${v}]`).join(',\n') + '\n}\n');
 
-// A wall section keeps every photo, so faintly coloured ones count as coloured too, or most of the wall would be
-// black and white. One without a colour goes to the edge of the dark patches.
+// A wall section keeps every photo, so fainter colours count too, or few patches would have any. Red and amber
+// need more, because skin alone gives a faint amber. One without a colour goes to the edge of the dark patches.
 for (const s of (await json(DATA + 'index.json')).sections.filter(s => s.wall)) {
   const file = `${DATA}sections/${s.slug}.json`, tally = Array(10).fill(0);
   const list = (await json(file)).map(p => {
-    const c = cache[p[0]], g = c ? groupOf(c, 6, 5) : DARK;
+    const c = cache[p[0]], g = c ? groupOf(c, 10, 5, 6) : DARK;
     tally[g]++;
     return [...p.slice(0, 7), g, ...(c ? c.slice(1) : [14, 39])];
   });
