@@ -1,5 +1,6 @@
 // Collects who each photo on Daniel's Flickr is credited to: title, description, tags, and the credit fields
-// embedded in the original file (EXIF, IPTC, XMP). READ-ONLY: it cannot change or delete anything.
+// embedded in the file (EXIF, IPTC, XMP). It reads Flickr's 1024px copies, which keep those fields and
+// are served much faster than the originals. READ-ONLY: it cannot change or delete anything.
 // Driven by credits/run.json (public photos only):
 //   { "step": "public", "limit": 0 }   reads every public photo's credits
 //   { "step": "key" }                  saves the key that locks lists sent back here (ids.enc)
@@ -147,8 +148,8 @@ async function main() {
   for (let at = 0; at < all.length; at += 500) {
     await rm(tmp, { recursive: true, force: true });
     await mkdir(tmp, { recursive: true });
-    await pool(all.slice(at, at + 500), 4, async p => {
-      const b = p.url_o && await fetchHeader(p.url_o);
+    await pool(all.slice(at, at + 500), 8, async p => {
+      const b = (p.url_l || p.url_k || p.url_o) && await fetchHeader(p.url_l || p.url_k || p.url_o);
       if (!b) { noFile++; return; }
       await writeFile(`${tmp}/${p.id}.jpg`, b);
     });
