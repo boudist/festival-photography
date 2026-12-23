@@ -1,0 +1,36 @@
+name: Check photo credits (read-only)
+# Runs whenever credits/run.json changes. Only reads from Flickr (see READ_ONLY in scan.mjs).
+on:
+  push:
+    paths: ['credits/run.json']
+permissions:
+  contents: write
+concurrency:
+  group: credits
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libimage-exiftool-perl
+      - name: Get the saved (encrypted) Flickr sign-in
+        run: |
+          git fetch --depth 1 origin claude/project-thread-6cog5t
+          git show FETCH_HEAD:title-tags/token.enc > "$RUNNER_TEMP/token.enc"
+      - run: node credits/scan.mjs
+        env:
+          TOKEN_FILE: ${{ runner.temp }}/token.enc
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          FLICKR_API_SECRET: ${{ secrets.FLICKR_API_SECRET }}
+      - name: Save results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add credits
+          git diff --cached --quiet && exit 0
+          git commit -m "Photo credits: results [skip ci]"
+          git push || (git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
