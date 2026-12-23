@@ -61,6 +61,6 @@ All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub 
 - To add more: tag photos `livemusic` or `concert` and they go into Gigs (unless they're already in a festival section), or put "live at" in the title.
 
 ## More festival sections (added 2026-12-23)
-- **V Festival** (`vfestival`, `vfest`), **Sound Relief** (`soundrelief`), **Come Together** (`cometogether`), **The Great Escape** (`greatescape`, `thegreatescape`, `tge07`), each also from albums with that name in the title.
+- **V Festival** (`vfestival`, `vfest`), **Sound Relief** (`soundrelief` tag only: the Flickr album also holds a 1 March rooftop shoot and an EMI meeting), **Come Together** (`cometogether`), **The Great Escape** (`greatescape`, `thegreatescape`, `tge07`), each also from albums with that name in the title.
 - **More festivals**: Good Vibrations, Sydney Writers Festival, Days Like This, Essential, Live Earth, Summer Sounds in the Domain, Tropfest.
 - Titles containing "Yoga in the Concert Hall" are always left out.
