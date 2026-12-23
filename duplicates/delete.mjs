@@ -110,7 +110,10 @@ async function handle(item) {
   }
   for (const album of item.albums) {
     try { await api('flickr.photosets.addPhoto', { photoset_id: album, photo_id: keep.id }); }
-    catch (e) { if (e.flickr !== 3) throw e; }      // 3: already in that album
+    catch (e) {
+      if (e.flickr === 4) continue;                  // 4: Flickr's own "Auto Upload" album, which can't be added to
+      if (e.flickr !== 3) throw e;                   // 3: already in that album
+    }
     (copied.albums ||= []).push(album);
   }
   await api('flickr.photos.delete', { photo_id: gone.id });
