@@ -74,3 +74,15 @@ html.boud body.wall-page .intro { font-weight:400; font-size:clamp(24px,2.55vw,4
 @media (max-width:600px) { html.boud body.wall-page .intro { white-space:normal; } html.boud body.wall-page .intro, html.boud body.wall-page .section-head { padding:16px var(--gap); } }
 @media (hover:none) { .wall .cap { display:none; } }
 @media (prefers-reduced-motion:reduce) { .wall img { transition:none; } }
+
+/* Festivals page: big masonry covers, names always visible */
+html.boud .fest-wall { gap:var(--gap); }
+html.boud .fest-wall .col { gap:calc(var(--gap) * .9); }
+html.boud .fest-wall .cell.fest { cursor:pointer; overflow:hidden; }
+html.boud .fest-wall .cell.fest .cap { position:static; opacity:1; background:none; color:var(--mute); padding:0; margin-top:6px; pointer-events:auto; }
+html.boud .fest-wall .cell.fest .cap.strong { font-family:"Bodoni Moda", serif; font-size:clamp(20px,1.9vw,26px); color:var(--ink); margin-top:12px; }
+html.boud .fest-wall .cell.fest img { transition:transform .6s, opacity .5s; }
+html.boud .fest-wall .cell.fest:hover img { transform:scale(1.03); }
+html.boud .fest-wall .cell.fest .frame { overflow:hidden; }
+@media (max-width:600px) { html.boud .fest-wall .cap { display:block !important; } }
+@media (hover:none) { html.boud .fest-wall .cap { display:block; } }

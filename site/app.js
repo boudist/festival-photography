@@ -53,10 +53,10 @@
   }
   // Masonry: each photo goes into the currently shortest column, so the page keeps rough
   // left-to-right reading order. Heights come from each photo's aspect ratio (no waiting for images).
-  function masonry() {
+  function masonry(colsFor = w => w >= 1100 ? 4 : w >= 700 ? 3 : 2) {
     const box = el('div', { class: 'masonry' });
     let items = [], cols = [], heights = [];
-    const count = () => { const w = box.clientWidth || innerWidth; return w >= 1100 ? 4 : w >= 700 ? 3 : 2; };
+    const count = () => colsFor(box.clientWidth || innerWidth);
     const place = c => { const i = heights.indexOf(Math.min(...heights)); cols[i].append(c); heights[i] += c.ratio + 0.12; };
     const layout = () => {
       const n = count();
@@ -225,13 +225,21 @@
   }
 
   // Festivals & series: covers
+  // Festivals: big covers in a masonry layout, each at its photo's own shape, name and years underneath
   function renderSections() {
     const list = index.sections.filter(s => !['crowds', 'people', 'gigs', 'parties-awards'].includes(s.slug));
-    view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
-      el('a', { class: 'cell', href: `/${s.slug}/` },
-        el('div', { class: 'frame' }, img(coverOf(s), THUMB)),
+    const grid = masonry(w => w >= 1100 ? 3 : w >= 640 ? 2 : 1);
+    grid.el.classList.add('fest-wall');
+    view.replaceChildren(head('Festivals'), grid.el);
+    grid.add(list.map(s => {
+      const p = coverOf(s);
+      const c = el('a', { class: 'cell fest', href: `/${s.slug}/` },
+        el('div', { class: 'frame', style: `aspect-ratio:1/${p[6] || 0.667}` }, img(p, ['c', 'z', 'b', ''])),
         el('div', { class: 'cap strong' }, s.name),
-        el('div', { class: 'cap' }, `${span(s.years)} · ${s.count} photographs`)))));
+        el('div', { class: 'cap' }, `${span(s.years)} · ${s.count.toLocaleString()} photographs`));
+      c.ratio = (p[6] || 0.667) + 0.12;
+      return c;
+    }));
   }
   const coverOf = s => s.covers?.length ? s.covers[Math.random() * s.covers.length | 0] : s.cover;
   const span = ys => ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : (ys[0] || '');
