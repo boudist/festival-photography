@@ -284,7 +284,8 @@
         "72157624397304160",
         "72157623722667936",
         "72157622609547282",
-        "72157622440728869"
+        "72157622440728869",
+        "72157607566988520"
       ],
       "title_keywords": [
         "live at",
@@ -394,7 +395,12 @@
     }
   ],
   "exclude_albums": [
-    "72157607566988520"
+    {
+      "album": "72157607566988520",
+      "except_dates": [
+        "2008-09-12"
+      ]
+    }
   ],
-  "_exclude_albums": "Albums kept off the whole site: 72157607566988520 = USA UK tour 2008 (travel photos)."
+  "_exclude_albums": "Albums kept off the whole site, except the days listed: 72157607566988520 = USA UK tour 2008 (travel), keeping only The Drones at Union Hall, Brooklyn (12 Sep 2008), which shows in Gigs."
 }
