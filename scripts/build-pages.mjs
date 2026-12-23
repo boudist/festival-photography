@@ -18,7 +18,8 @@ const index = await json('data/index.json');
 const tags = await json('data/tags.json');
 const large = new Set(await json('cache/large.json', root).catch(() => []));
 const colours = await json('cache/colours.json', root).catch(() => ({}));
-const covers = Object.fromEntries((await json('sections.json', root)).sections.map(s => [s.slug, s.cover]));
+const config = (await json('sections.json', root)).sections;
+const covers = Object.fromEntries(config.map(s => [s.slug, s.cover]));
 const template = await readFile(new URL('index.html', site), 'utf8');
 
 // Addresses used by the site itself, which a section can't have
@@ -37,8 +38,8 @@ const monthName = ym => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 const span = ys => ys.length > 1 ? `${ys[0]}–${ys.at(-1)}` : (ys[0] || '');
 const count = n => `${n.toLocaleString('en-AU')} photograph${n === 1 ? '' : 's'}`;
 const photoUrl = (p, size) => `https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}_${size}.jpg`;
-const GENERAL = new Set(['more-festivals', 'gigs', 'parties-awards', 'people', 'crowds']);   // not the name of one festival
-const festivals = index.sections.filter(s => !['gigs', 'parties-awards', 'people', 'crowds'].includes(s.slug));
+const GENERAL = new Set(['more-festivals', 'gigs', 'parties-awards', 'portraits', 'crowds']);   // not the name of one festival
+const festivals = index.sections.filter(s => !['gigs', 'parties-awards', 'portraits', 'crowds'].includes(s.slug));
 
 // Flickr squashes tags together ("kingsofleon"). Find how the words are really written from photo titles and captions.
 const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -145,13 +146,25 @@ const whoLinks = photos => list(whoIsIn(photos, 40).map(t => link(`/tag/${t}/`, 
 
 for (const s of index.sections) {
   const photos = await json(`data/sections/${s.slug}.json`);
-  const acts = !['purple-sneakers', 'parties-awards', 'people', 'crowds'].includes(s.slug);   // the rest are about bands
+  const acts = !['purple-sneakers', 'parties-awards', 'portraits', 'crowds'].includes(s.slug);   // the rest are about bands
   const about = (GENERAL.has(s.slug) ? `${s.title}, ${span(s.years)}: ${count(s.count)} ${by}.` : `${count(s.count)} of ${s.name} ${by}, ${span(s.years)}.`)
     + (acts ? including(whoIsIn(photos)) : '');
   await page(`/${s.slug}/`, {
     title: `${s.title}, ${span(s.years)} · ${BY}`, about, photo: preview(photos, covers[s.slug]),
-    body: `<h1>${esc(s.name)}</h1>\n<p>${esc(about)}</p>\n${gallery(photos)}\n${acts ? whoLinks(photos) : ''}\n${sectionLinks}`
+    body: `<h1>${esc(s.name)}</h1>\n${s.subtitle ? `<p>${esc(s.subtitle)}</p>\n` : ''}<p>${esc(about)}</p>\n${gallery(photos)}\n${acts ? whoLinks(photos) : ''}\n${sectionLinks}`
   });
+}
+
+// A renamed section keeps its old address, which sends visitors and search engines to the new one ("old_slugs" in sections.json)
+for (const s of config) for (const old of s.old_slugs || []) {
+  const to = `/${s.slug}/`;
+  if (index.sections.some(x => x.slug === old)) throw new Error(`sections.json: "${old}" is both a slug and an old slug`);
+  await mkdir(new URL(`${old}/`, dist), { recursive: true });
+  await writeFile(new URL(`${old}/index.html`, dist), `<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><title>${esc(s.name)}</title>
+<link rel="canonical" href="${ORIGIN}${to}"><meta http-equiv="refresh" content="0; url=${to}">
+</head><body><a href="${to}">${esc(s.name)}</a></body></html>
+`);
 }
 
 for (const y of years) {

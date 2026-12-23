@@ -355,10 +355,12 @@
       ]
     },
     {
-      "slug": "people",
-      "name": "People",
+      "slug": "portraits",
+      "old_slugs": ["people", "backstage-portraits"],
+      "name": "Portraits",
+      "subtitle": "Artists backstage",
       "page_title": "Festival and band portraits",
-      "newest_first": true,
+      "wall": true,
       "tags": [
         "backstage",
         "portrait",

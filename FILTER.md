@@ -18,7 +18,7 @@ Tags match **from the start of the word**: `laneway` also catches `laneway2018` 
    - SXSW: `sxsw` (+ SXSW music albums; anything tagged `sxswinteractive` stays off)
    - Leeds Festival: `leedsfestival` (+ Leeds album)
    - Crowds: `crowd`, `audience`, `punters`
-   - **People** (was Backstage / Portraits; newest first): `backstage`, `portrait`, `splendourstudio`. This one is *festival-only*: a portrait only shows if the photo also passes the filter some other way (e.g. it's tagged `festival` or `laneway`). That keeps wedding and studio portraits off.
+   - **Portraits** (was People): `backstage`, `portrait`, `splendourstudio`. This one is *festival-only*: a portrait only shows if the photo also passes the filter some other way (e.g. it's tagged `festival` or `laneway`). That keeps wedding and studio portraits off.
 3. **It's in a festival album**: album title contains festival, Laneway, Big Day Out, BDO, Splendour, Homebake, SXSW Music, Great Escape, Good Vibrations, Sound Relief, Crowd, Come Together, All Tomorrow's, Days Like This, Summer Sounds, Live Earth, Sydney Festival, Sydfest, Tropfest or Writers Festival
 
 ## …unless it has one of these (always wins)

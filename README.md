@@ -10,6 +10,7 @@ No database, no CMS, no server. You keep uploading and tagging on Flickr; the si
 | **Random** (home) | An endless wall of photos that runs in every direction, in patches of colour that land differently on every visit. | About 2,500 photos drawn from the whole site with a fair share of each colour, re-drawn every week (`scripts/colours.mjs`) |
 | **Festivals** | Cover tiles: Splendour, Laneway, Big Day Out, Purple Sneakers | Flickr tags and/or albums (see `sections.json`) |
 | **Crowds** | An endless wall like the homepage, in patches of colour, holding every crowd photo (`"wall": true` in `sections.json`) | Tags `crowd`, `crowds`, `audience` |
+| **Portraits** | Artists backstage, as the same kind of wall | Tags `backstage`, `portrait`, `splendourstudio` |
 | **Archive** | Every year with a count bar and month links. Year and month pages show the photos. | Date taken on every public photo |
 | **Info** | Short bio, link to danielboud.com | Edit text in `site/app.js` (`renderInfo`) |
 
@@ -43,6 +44,7 @@ Every festival, year, month and tag has its own address, such as `/laneway/`, `/
 - **Nothing**, unless you want it. Every Monday ~5am Sydney the site re-pulls from Flickr.
 - **To add a photo to a section:** tag it on Flickr (e.g. `splendour`, `crowd`). It appears after the next weekly run (or click *Run workflow* to do it now).
 - **To add a new section** (e.g. Falls, Golden Plains, Vivid): copy a block in `sections.json`, change `slug`, `name`, `tags`. Sections appear on the Festivals page automatically.
+- **To rename a section's address:** change its `slug` and add the old one to `old_slugs`, so old links still work.
 - **To pick the photo shown when a section's link is shared:** add `"cover": "<flickr photo id>"` to that block.
 - **To change how a section is titled in Google:** set `"page_title"` in that block.
 - **To hide a photo everywhere:** add its ID to `"exclude"`. Or simply make it private on Flickr.
