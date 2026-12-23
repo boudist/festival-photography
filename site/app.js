@@ -98,7 +98,7 @@
     for (const p of pool) full[colourOf(p)].push(p);
     full.forEach((l, g) => l.sort((a, b) => g === DARK ? a[8] - b[8] || a[9] - b[9] : g === LIGHT ? b[9] - a[9] : b[8] - a[8]));
     const groups = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT].filter(g => full[g].length > 12), left = full.map(l => l.slice());
-    const seed = Math.random() * 1e4 | 0, SIZE = 3.4;
+    const seed = Math.random() * 1e4 | 0, SIZE = 3.4, recent = [], shoot = p => p[3] + (p[4] || '').replace(/[\s\d#()-]+$/, '');
     const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed) * 43758.5453; return v - Math.floor(v); };
     // Stepping 1 across and 3 down the list of colours keeps touching patches different
     const groupAt = (i, j) => groups[(((i + j * 3 + seed) % groups.length) + groups.length) % groups.length];
@@ -111,8 +111,15 @@
       }
       const edge = best / second;                          // 0 in the middle of a patch, 1 on its border
       if (!left[g].length) left[g] = full[g].slice();
-      const at = Math.min(left[g].length - 1, Math.floor((edge * 0.55 + Math.random() * 0.25) * left[g].length));
-      return { p: left[g].splice(at, 1)[0], hex: hexOf(g) };
+      // Skip photos from a shoot that has just been used, so near-identical frames don't sit together
+      let at = 0;
+      for (let tries = 0; tries < 12; tries++) {
+        at = Math.min(left[g].length - 1, Math.floor((edge * 0.55 + Math.random() * 0.25) * left[g].length));
+        if (!recent.includes(shoot(left[g][at]))) break;
+      }
+      const p = left[g].splice(at, 1)[0];
+      recent.push(shoot(p)); if (recent.length > 60) recent.shift();
+      return { p, hex: hexOf(g) };
     };
   }
 
