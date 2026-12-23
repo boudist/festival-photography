@@ -10,7 +10,7 @@
 <style>
 :root { --bg:#f6f3ec; --fg:#36302a; --gap:clamp(16px,3vw,44px); --top:88px; }
 * { box-sizing:border-box; }
-html, body { margin:0; height:100%; }
+html, body { margin:0; }
 body { background:var(--bg); color:var(--fg); font:15px/1.5 Almarai, "Helvetica Neue", Helvetica, sans-serif; transition:background-color .9s, color .9s; -webkit-font-smoothing:antialiased; overflow-x:clip; }
 a { color:inherit; text-decoration:none; }
 a:hover { text-decoration:underline; text-underline-offset:4px; }
@@ -269,10 +269,12 @@ function lineup() {
   names.onmouseleave=()=>held=false;
   bill.append(names,where); root.append(stage,bill); view.append(root);
   const fit = () => {                 // every line is set as wide as the poster, like a real bill
-    const W=names.clientWidth, lines=[...names.children], sz=lines.map(l=>{ l.style.cssText='font-size:100px;justify-content:flex-start;gap:.45em;width:max-content'; const w=l.offsetWidth; l.style.cssText=''; return 100*W/w; });
-    let cp=W*.24; const out=sz.map(s=>{ const v=Math.min(s*.985,cp); cp=v*1.05; return v; });
+    const W=names.clientWidth, lines=[...names.children]; btns.forEach(b=>b.classList.remove('on'));   /* measure upright, italics are narrower */
+    const sz=lines.map(l=>{ l.style.cssText='font-size:100px;justify-content:flex-start;gap:.45em;width:max-content'; const w=l.offsetWidth; l.style.cssText=''; return 100*W/w; });
+    let cp=W*.24; const out=sz.map(s=>{ const v=Math.min(s*.96,cp); cp=v*1.05; return v; });
     const room = innerWidth>760 ? bill.clientHeight-70 : Infinity, tall=out.reduce((a,b)=>a+b*1.14,0), k=Math.min(1,room/tall);
     lines.forEach((l,n)=>{ l.style.fontSize=out[n]*k+'px'; l.style.justifyContent='center'; l.style.gap='.45em'; });
+    btns[Math.max(cur,0)].classList.add('on');
   };
   fit(); document.fonts.ready.then(fit); document.fonts.load('40px "Bodoni Moda"').then(fit); addEventListener('resize',fit);
   show(0); const t=setInterval(()=>{ if(!held && !still.matches && $('#big').hidden) show((cur+1)%acts.length); },2400);
