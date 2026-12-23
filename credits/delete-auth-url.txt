@@ -1,0 +1,1 @@
+https://www.flickr.com/services/oauth/authorize?oauth_token=72157720981765155-87ec141b16eac2bd&perms=delete
