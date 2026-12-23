@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en" class="boud">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festival Photography · Daniel Boud</title>
+<meta name="description" content="An archive of music festival photographs by Daniel Boud: Splendour in the Grass, Laneway, Big Day Out, Purple Sneakers and the crowds, 2005 onwards.">
+<meta name="robots" content="noindex"><style>:root { --ink:#111; --mute:#8a8a8a; --line:#e8e8e8; --gap:clamp(20px,4.5vw,64px); }
+* { box-sizing:border-box; min-width:0; }
+html,body { margin:0; background:#fff; color:var(--ink); }
+body { font:14px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased; overflow-x:clip; }
+a { color:inherit; text-decoration:none; }
+a:hover { color:var(--mute); }
+button { font:inherit; background:none; border:0; color:inherit; cursor:pointer; padding:0; }
+h1, h2 { font-size:14px; font-weight:normal; margin:0; }
+.mute { color:var(--mute); }
+:focus-visible { outline:1px solid var(--ink); outline-offset:3px; }
+
+.top, .bottom { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 24px; padding:24px var(--gap); }
+.top { position:sticky; top:0; z-index:5; background:rgba(255,255,255,.94); backdrop-filter:blur(8px); }
+.top nav { display:flex; flex-wrap:wrap; gap:4px 20px; }
+.top nav a.on { text-decoration:underline; text-underline-offset:4px; }
+.bottom { color:var(--mute); font-size:12px; margin-top:96px; }
+
+.hero { display:flex; flex-direction:column; align-items:center; padding:24px var(--gap) 0; }
+.hero img { max-width:100%; max-height:80vh; display:block; cursor:zoom-in; }
+.cap { color:var(--mute); font-size:12px; margin-top:12px; }
+.hero .cap { text-align:center; }
+.cap.strong { color:var(--ink); font-size:14px; }
+.cap .title { display:block; color:var(--ink); }
+.grid .cap .title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#lightbox .cap { text-align:center; max-width:86vw; }
+#lightbox .cap .title { font-size:14px; margin-bottom:4px; }
+#lightbox .caption { color:var(--ink); max-width:640px; margin:0 auto 6px; white-space:pre-line; font-size:13px; line-height:1.5; }
+#lightbox .caption:empty { display:none; }
+#lightbox .tags { margin-top:6px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 12px; }
+#lightbox .tags:empty { display:none; }
+.taglist { display:flex; flex-wrap:wrap; gap:8px 20px; font-size:13px; line-height:1.6; }
+.taglist a { text-decoration:none; }
+.taglist a:hover { text-decoration:underline; }
+#lightbox .meta { margin-top:4px; min-height:1.5em; }
+
+.section-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px 24px; padding:80px var(--gap) 28px; }
+main > .section-head:first-child { padding-top:32px; }
+.section-head a { text-decoration:underline; text-underline-offset:3px; }
+.sub { padding:56px var(--gap) 20px; color:var(--mute); }
+.jump { display:flex; flex-wrap:wrap; gap:6px 16px; padding:10px var(--gap); color:var(--mute); position:sticky; top:var(--top-h, 70px); z-index:4; background:rgba(255,255,255,.94); backdrop-filter:blur(8px); }
+.jump a:hover { color:var(--ink); }
+.sub, [id^="y"] { scroll-margin-top:calc(var(--top-h, 70px) + 56px); }
+
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:var(--gap); padding:0 var(--gap); }
+.cell { cursor:zoom-in; display:block; }
+.covers .cell { cursor:pointer; }
+.frame { aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
+.frame img { max-width:100%; max-height:100%; display:block; opacity:0; transition:opacity .5s; }
+.frame img.loaded { opacity:1; }
+.more-wrap { display:flex; justify-content:center; padding-top:56px; }
+.more { border:1px solid var(--ink); padding:10px 28px; min-height:44px; }
+.more:hover { background:var(--ink); color:#fff; }
+
+.years { list-style:none; margin:0; padding:0 var(--gap); max-width:980px; }
+.years li { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:4px 16px; border-top:1px solid var(--line); padding:14px 0; }
+.years .yr { font-size:16px; }
+.bar { height:6px; background:#f3f3f3; }
+.bar i { display:block; height:100%; background:var(--ink); }
+.years li > .mute { text-align:right; }
+.months { grid-column:2 / 4; display:flex; flex-wrap:wrap; gap:2px 14px; font-size:12px; color:var(--mute); }
+
+.info { padding:32px var(--gap); max-width:620px; font-size:16px; }
+.info p { margin:0 0 1em; }
+.info a { text-decoration:underline; text-underline-offset:3px; }
+
+#lightbox { position:fixed; inset:0; background:#fff; z-index:10; display:flex; align-items:center; justify-content:center; }
+#lightbox[hidden] { display:none; }
+#lightbox figure { margin:0; display:flex; flex-direction:column; align-items:center; }
+#lightbox img { max-width:86vw; max-height:84vh; display:block; opacity:1; }
+#lightbox .cap a { text-decoration:underline; text-underline-offset:3px; }
+.lb-close { position:absolute; top:24px; right:var(--gap); z-index:1; min-height:44px; }
+.lb-prev, .lb-next { position:absolute; top:80px; bottom:0; width:12vw; min-width:44px; font-size:20px; color:var(--mute); }
+.lb-prev { left:0; } .lb-next { right:0; }
+.lb-prev:hover, .lb-next:hover { color:var(--ink); }
+
+/* Masonry */
+.masonry { display:flex; gap:var(--gap); padding:0 var(--gap); align-items:flex-start; }
+.masonry .col { flex:1; display:flex; flex-direction:column; gap:calc(var(--gap) * .75); }
+.masonry .frame { aspect-ratio:auto; display:block; background:#f6f6f6; }
+.masonry .frame img { width:100%; height:100%; max-height:none; object-fit:cover; }
+.masonry .cap { margin-top:8px; }
+.masonry .cap .title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+@media (max-width:600px) {
+  .masonry { gap:12px; } .masonry .col { gap:12px; } .masonry .cap { display:none; }
+  .grid { grid-template-columns:1fr 1fr; gap:14px; }
+  .grid .cap:not(.strong) { display:none; }
+  .covers .cap { display:block !important; }
+  #lightbox img { max-width:100vw; }
+}
+@media (prefers-reduced-motion:reduce) { .frame img { transition:none; } }
+
+/* Private tick-list */
+.pick-help { padding:0 var(--gap); max-width:640px; color:var(--mute); }
+.pick { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:4px; padding:0 var(--gap); }
+.pick .tile { aspect-ratio:1; overflow:hidden; position:relative; outline:0; }
+.pick .tile img { width:100%; height:100%; object-fit:cover; opacity:1; transition:transform .15s; }
+.pick .tile.on img { transform:scale(.86); }
+.pick .tile.on { background:var(--ink); }
+.pick .tile.on::after { content:'✓'; position:absolute; top:6px; right:8px; color:#fff; font-size:16px; }
+.pick-bar { position:sticky; bottom:0; display:flex; gap:20px; align-items:center; justify-content:flex-end; padding:14px var(--gap); margin-top:40px; background:rgba(246,243,236,.95); border-top:1px solid var(--line); z-index:4; }
+
+/* Collapsible year/month headings on long pages */
+.fold { font:inherit; color:inherit; text-align:left; display:inline-flex; align-items:baseline; gap:0; }
+.fold::after { content:'+'; margin-left:12px; font-family:Almarai, Helvetica, sans-serif; font-size:16px; color:var(--mute); }
+.fold[aria-expanded="true"]::after { content:'–'; }
+.fold .mute { font-family:Almarai, Helvetica, sans-serif; font-size:13px; }
+.fold:hover { color:var(--mute); }
+</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Bodoni+Moda:ital,wght@0,400;1,400&display=swap">
+<style>/* Look borrowed from danielboud.com: warm paper, Bodoni Moda headings, Almarai text, tight gutters.
+   Default since 2026-12-20 (remove class="boud" on <html> to go back to the plain look). */
+html.boud { --ink:#36302a; --mute:#8b8278; --line:#e2dcd0; --paper:#f6f3ec; --gap:clamp(16px,3vw,44px); --tight:3px; }
+html.boud, html.boud body { background:var(--paper); }
+html.boud body { font-family:Almarai, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size:15px; }
+html.boud .top { align-items:center; padding:22px var(--gap); border-bottom:1px solid var(--line); position:sticky; top:0; background:color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter:blur(8px); z-index:5; }
+html.boud .brand { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(30px,3.7vw,53px); line-height:1.2; letter-spacing:-.02em; }
+html.boud .brand .mute { font-family:Almarai, sans-serif; font-size:13px; letter-spacing:.01em; margin-left:8px; }
+html.boud .brand a:hover { color:inherit; }
+html.boud .brand a.quiet:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
+html.boud .top nav { gap:4px 26px; }
+html.boud h1, html.boud .sub { font-family:"Bodoni Moda", Didot, serif; font-size:clamp(22px,2.4vw,32px); color:var(--ink); }
+html.boud .jump { background:color-mix(in srgb, var(--paper) 92%, transparent); border-bottom:1px solid var(--line); }
+html.boud .section-head { padding:72px var(--gap) 24px; }
+
+/* Hero: full-width, cinematic, title over the photo */
+html.boud .hero { position:relative; padding:var(--gap) var(--gap) 0; }
+html.boud .hero img { width:100%; height:min(84vh, 62vw); max-height:none; object-fit:cover; }
+html.boud .hero .cap { position:absolute; left:calc(var(--gap) + 28px); bottom:24px; right:calc(var(--gap) + 28px); text-align:left; color:#fff; text-shadow:0 1px 18px rgba(0,0,0,.55); pointer-events:none; }
+html.boud .hero .cap .title { color:#fff; font-family:"Bodoni Moda", serif; font-size:clamp(28px,4.5vw,64px); line-height:1.05; margin-bottom:6px; }
+html.boud .hero .cap span:not(.title) { font-size:14px; letter-spacing:.04em; }
+
+/* Intro line */
+html.boud .intro { padding:48px var(--gap) 8px; margin:0; font-family:"Bodoni Moda", serif; font-size:clamp(15px,2.55vw,40px); line-height:1.2; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.boud .intro em { font-style:italic; color:var(--mute); }
+
+/* Festival strip: covers with names over them, scrolls sideways */
+html.boud .strip { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(200px,22vw,320px); gap:var(--tight); overflow-x:auto; padding:32px var(--gap) 0; scroll-snap-type:x proximity; scroll-padding-inline:var(--gap); scrollbar-width:none; }
+html.boud .strip a { position:relative; aspect-ratio:4/5; overflow:hidden; scroll-snap-align:start; background:#e9e4da; }
+html.boud .strip img { width:100%; height:100%; object-fit:cover; opacity:1; transition:transform .6s; }
+html.boud .strip a:hover img { transform:scale(1.04); }
+html.boud .strip span { position:absolute; left:16px; right:16px; bottom:14px; color:#fff; font-family:"Bodoni Moda", serif; font-size:22px; line-height:1.1; text-shadow:0 1px 14px rgba(0,0,0,.6); }
+html.boud .strip small { display:block; font-family:Almarai, sans-serif; font-size:12px; margin-top:4px; opacity:.9; }
+
+/* Masonry: 3px gutters like danielboud.com; captions appear on hover */
+html.boud .masonry { gap:var(--tight); }
+html.boud .masonry .col { gap:var(--tight); }
+html.boud .masonry .cell { position:relative; }
+html.boud .masonry .frame { background:#e9e4da; }
+html.boud .masonry .cap { position:absolute; inset:auto 0 0 0; margin:0; padding:28px 12px 10px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.55)); opacity:0; transition:opacity .25s; pointer-events:none; }
+html.boud .masonry .cap .title { color:#fff; }
+html.boud .masonry .cell:hover .cap { opacity:1; }
+html.boud .covers.grid { gap:var(--tight); }
+
+html.boud .more { border-color:var(--ink); border-radius:999px; }
+html.boud .more:hover { background:var(--ink); color:var(--paper); }
+html.boud #lightbox { background:var(--paper); }
+html.boud .bar { background:#ebe6dc; }
+@media (max-width:600px) { html.boud .masonry { gap:var(--tight); } html.boud .masonry .col { gap:var(--tight); } html.boud .hero .cap .title { font-size:26px; } }
+@media (hover:none) { html.boud .masonry .cap { display:none; } }
+
+/* Search */
+html.boud .search-bar { display:flex; flex-wrap:wrap; gap:10px 14px; padding:0 var(--gap); align-items:center; }
+html.boud .search-box { flex:1 1 320px; font:inherit; font-family:"Bodoni Moda", serif; font-size:clamp(20px,2.2vw,28px); color:var(--ink); background:transparent; border:0; border-bottom:1px solid var(--ink); padding:8px 0; outline:0; border-radius:0; }
+html.boud .search-box::placeholder { color:var(--mute); }
+html.boud .search-bar select { font:inherit; font-size:14px; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:8px 14px; min-height:40px; }
+html.boud .search-status { padding:18px var(--gap) 20px; margin:0; }
+
+/* Home: title, then a wall of photos that runs in every direction and fills the rest of the screen */
+body.home { height:100dvh; display:flex; flex-direction:column; }
+body.home #view { flex:1; display:flex; flex-direction:column; }
+body.home .bottom { display:none; }
+html.boud body.home .intro { font-weight:400; font-size:clamp(24px,2.55vw,40px); padding:26px var(--gap) 24px; color:var(--ink); }
+.wall { position:relative; flex:1 1 0; min-height:320px; overflow:hidden; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+.wall:focus-visible { outline-offset:-4px; }
+.wall.dragging { cursor:grabbing; }
+.wall .tile { position:absolute; left:0; top:0; background:#e9e4da; will-change:transform; }
+.wall img { width:100%; height:100%; object-fit:cover; display:block; opacity:0; transition:opacity .5s; pointer-events:none; }
+.wall img.loaded { opacity:1; }
+.wall .cap { position:absolute; inset:auto 0 0 0; margin:0; padding:28px 12px 10px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.55)); opacity:0; transition:opacity .25s; pointer-events:none; }
+.wall .cap .title { color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wall:not(.dragging) .tile:hover .cap { opacity:1; }
+@media (max-width:600px) { html.boud body.home .intro { white-space:normal; padding:16px var(--gap); } }
+@media (hover:none) { .wall .cap { display:none; } }
+@media (prefers-reduced-motion:reduce) { .wall img { transition:none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><a href="#/">Festival Photography</a> <span class="mute">an archive from 2005 to today by <a href="https://www.danielboud.com/" class="quiet">Sydney photographer Daniel Boud</a></span></div>
+  <nav>
+    <a href="#/">Random</a>
+    <a href="#/festivals">Festivals</a>
+    <a href="#/s/gigs">Gigs</a>
+    <a href="#/s/crowds">Crowds</a>
+    <a href="#/s/people">People</a>
+    <a href="#/archive">Archive</a>
+    <a href="#/tags">Tags</a>
+    <a href="#/search">Search</a>
+    <a href="#/info">Info</a>
+  </nav>
+</header>
+<main id="view"></main>
+<div id="lightbox" hidden>
+  <button class="lb-close" aria-label="Close">Close</button>
+  <button class="lb-prev" aria-label="Previous">&larr;</button>
+  <figure></figure>
+  <button class="lb-next" aria-label="Next">&rarr;</button>
+</div>
+<footer class="bottom">
+  <span>Photographs &copy; Daniel Boud. All rights reserved.</span>
+  <a href="https://danielboud.com">danielboud.com</a>
+</footer>
+<script>// Festival Photography: a tiny static app. All data lives in /data, refreshed weekly from Flickr.
+// Photo record: [id, server, secret, "YYYY-MM-DD", title, sectionIndex, heightOverWidth]
+(() => {
+  const FLICKR_USER = 'dreadfuldan';
+  const BATCH = 30;
+  const view = document.getElementById('view');
+  const cache = {};
+  let index = null, current = [], lbIndex = 0;
+
+  const getJSON = path => cache[path] ||= (window.__DATA?.[path] ? Promise.resolve(window.__DATA[path]) : fetch('https://festival-photography.com/' + path, path === 'data/index.json' ? { cache: 'no-cache' } : {}).then(r => r.json()));
+  const url = (p, size) => `https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}${size ? '_' + size : ''}.jpg`;
+  const flickrLink = p => `https://www.flickr.com/photos/${FLICKR_USER}/${p[0]}/`;
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const niceDate = d => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+  const monthName = ym => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) k === 'class' ? n.className = v : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  }
+  // Older uploads lack big sizes, so step down until one loads.
+  function img(p, sizes, eager) {
+    const i = el('img', { alt: p[4] || `Photograph, ${niceDate(p[3])}`, decoding: 'async', loading: eager ? 'eager' : 'lazy' });
+    let k = 0;
+    i.addEventListener('error', () => { if (++k < sizes.length) i.src = url(p, sizes[k]); });
+    i.addEventListener('load', () => i.classList.add('loaded'));
+    i.src = url(p, sizes[0]);
+    return i;
+  }
+  const BIG = ['b', 'c', 'z', ''], THUMB = ['z', 'n', ''];
+
+  const sectionName = p => (p[5] >= 0 && index.sections[p[5]]) ? index.sections[p[5]].name : '';
+  // Caption: title (if any) on one line, date underneath
+  const caption = p => { const f = document.createDocumentFragment(); if (p[4]) f.append(el('span', { class: 'title' }, p[4])); f.append(el('span', {}, niceDate(p[3]))); return f; };
+  function cells(list) {
+    const start = current.length;
+    current = current.concat(list);
+    return list.map((p, n) => {
+      const c = el('div', { class: 'cell', onclick: () => openLb(start + n) },
+        el('div', { class: 'frame', style: `aspect-ratio:1/${p[6] || 0.667}` }, img(p, THUMB)), el('div', { class: 'cap' }, caption(p)));
+      c.ratio = p[6] || 0.667;
+      return c;
+    });
+  }
+  // Masonry: each photo goes into the currently shortest column, so the page keeps rough
+  // left-to-right reading order. Heights come from each photo's aspect ratio (no waiting for images).
+  function masonry() {
+    const box = el('div', { class: 'masonry' });
+    let items = [], cols = [], heights = [];
+    const count = () => { const w = box.clientWidth || innerWidth; return w >= 1100 ? 4 : w >= 700 ? 3 : 2; };
+    const place = c => { const i = heights.indexOf(Math.min(...heights)); cols[i].append(c); heights[i] += c.ratio + 0.12; };
+    const layout = () => {
+      const n = count();
+      cols = Array.from({ length: n }, () => el('div', { class: 'col' }));
+      heights = Array(n).fill(0);
+      box.replaceChildren(...cols);
+      items.forEach(place);
+    };
+    let last = 0;
+    new ResizeObserver(() => { if (count() !== last) { last = count(); layout(); } }).observe(box);
+    return { el: box, add(list) { if (!cols.length) layout(); for (const c of list) { items.push(c); place(c); } } };
+  }
+  const masonryOf = list => { const m = masonry(); m.add(cells(list)); return m.el; };
+  const head = (title, right) => el('div', { class: 'section-head' }, el('h1', {}, title), right || '');
+
+  // Home: intro line, then an endless wall of random photos that runs in every direction.
+  // Drag it, or scroll with two fingers; left alone it drifts slowly. New photos are drawn as you go.
+  let leaveHome = () => {};
+  async function renderHome() {
+    const pool = await getJSON('data/pool.json');
+    if (!isHome()) return;                       // moved to another page while loading
+    const years = Object.keys(index.years).length;
+    const wall = el('div', { class: 'wall', tabindex: '0', role: 'region', 'aria-label': 'Random photographs. Drag, scroll or use the arrow keys to look around.' });
+    leaveHome();
+    document.body.classList.add('home');
+    view.replaceChildren(el('h1', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years} years of festivals, gigs and parties.`), wall);
+    current = [];
+    leaveHome = startWall(wall, pool);
+  }
+  const isHome = () => /^#?\/?$/.test(location.hash);
+
+  function startWall(wall, pool) {
+    const GAP = 3, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let W, H, colW, cols = [], ox = 0, oy = 0, vx = 0, vy = 0, from = null, moved = 0, idle = 90, last = performance.now(), raf = 0, bag = [];
+    const tile = () => {
+      if (!bag.length) bag = shuffle(pool);
+      const p = bag.pop(), i = current.push(p) - 1, h = Math.round((colW - GAP) * (p[6] || 0.667));
+      const n = el('div', { class: 'tile', style: `width:${colW - GAP}px;height:${h}px`, onclick: () => { if (moved < 6) openLb(i); } }, img(p, THUMB, true), el('div', { class: 'cap' }, caption(p)));
+      wall.append(n);
+      return { n, h, y: 0 };
+    };
+    const build = () => {
+      if (wall.clientWidth === W && Math.abs(wall.clientHeight - H) < 120) { H = wall.clientHeight; return; }   // ignore phone address bars sliding away
+      wall.replaceChildren(); current = [];
+      W = wall.clientWidth; H = wall.clientHeight;
+      colW = Math.round(Math.max(170, Math.min(400, W * 0.235)));
+      ox = oy = vx = vy = 0;
+      cols = Array.from({ length: Math.ceil(W / colW) + 2 }, (_, c) => {
+        const col = { x: (c - 1) * colW, tiles: [] };
+        for (let y = -colW * (0.4 + Math.random()); y < H + colW;) { const t = tile(); t.y = y; y += t.h + GAP; col.tiles.push(t); }
+        return col;
+      });
+    };
+    const frame = now => {
+      const dt = Math.min(40, now - last) / 16.7; last = now;
+      if (!from) {
+        ox += vx * dt; oy += vy * dt; vx *= 0.95 ** dt; vy *= 0.95 ** dt; idle += dt;
+        if (idle > 90 && !calm.matches && lb.hidden) { ox -= 0.35 * dt; oy -= 0.55 * dt; }
+      }
+      const span = cols.length * colW;
+      for (const c of cols) {
+        while (c.x + ox < -colW * 1.5) c.x += span;
+        while (c.x + ox > span - colW * 1.5) c.x -= span;
+        const t = c.tiles;
+        while (t.at(-1).y + oy + t.at(-1).h < H + colW * 0.5) { const n = tile(), z = t.at(-1); n.y = z.y + z.h + GAP; t.push(n); }
+        while (t[0].y + oy > -colW * 0.5) { const n = tile(); n.y = t[0].y - n.h - GAP; t.unshift(n); }
+        while (t[0].y + oy + t[0].h < -H) t.shift().n.remove();
+        while (t.at(-1).y + oy > H * 2) t.pop().n.remove();
+        for (const n of t) n.n.style.transform = `translate3d(${c.x + ox}px,${n.y + oy}px,0)`;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const down = e => { if (e.button) return; from = [e.clientX, e.clientY]; moved = 0; vx = vy = 0; };
+    const move = e => {
+      if (!from) return;
+      const dx = e.clientX - from[0], dy = e.clientY - from[1];
+      from = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
+      ox += dx; oy += dy; vx = vx * 0.4 + dx * 0.6; vy = vy * 0.4 + dy * 0.6;
+      if (moved > 6) wall.classList.add('dragging');
+    };
+    const up = () => { from = null; idle = 0; wall.classList.remove('dragging'); };
+    wall.addEventListener('pointerdown', down);
+    wall.addEventListener('wheel', e => { if (e.ctrlKey) return; e.preventDefault(); const k = e.deltaMode ? 30 : 1; ox -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k; if (!e.shiftKey) oy -= e.deltaY * k; vx = vy = 0; idle = 0; }, { passive: false });
+    wall.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!d || !lb.hidden) return;
+      e.preventDefault(); vx = d[0] * 14; vy = d[1] * 14; idle = 0;
+    });
+    const events = { pointermove: move, pointerup: up, pointercancel: up };
+    for (const k in events) addEventListener(k, events[k]);
+    const ro = new ResizeObserver(build);
+    build(); ro.observe(wall);
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); for (const k in events) removeEventListener(k, events[k]); document.body.classList.remove('home'); leaveHome = () => {}; };
+  }
+
+  // Festivals & series: covers
+  function renderSections() {
+    const list = index.sections.filter(s => !['crowds', 'people', 'gigs', 'parties-awards'].includes(s.slug));
+    view.replaceChildren(head('Festivals'), el('div', { class: 'grid covers' }, ...list.map(s =>
+      el('a', { class: 'cell', href: `#/s/${s.slug}` },
+        el('div', { class: 'frame' }, img(coverOf(s), THUMB)),
+        el('div', { class: 'cap strong' }, s.name),
+        el('div', { class: 'cap' }, `${span(s.years)} · ${s.count} photographs`)))));
+  }
+  const coverOf = s => s.covers?.length ? s.covers[Math.random() * s.covers.length | 0] : s.cover;
+  const span = ys => ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : (ys[0] || '');
+
+  // One section, grouped by year
+  // Long pages (over 800 photos): groups stay open until about 800 photos are showing; the rest are headings with a count.
+  // A group's photos are built the first time it opens. Jump links open the group they point to.
+  const LONG_PAGE = 800;
+  function grouped(groups, big) {
+    const parts = [];
+    let shown = 0;
+    groups.forEach((g, n) => {
+      const box = el('div', {});
+      let built = false;
+      const build = () => { if (!built) { built = true; box.append(masonryOf(g.list)); } };
+      const h = el('h2', { class: 'sub', id: g.id }, g.label);
+      if (big) {
+        const btn = el('button', { class: 'fold', 'aria-expanded': 'false' }, g.label, el('span', { class: 'mute' }, ` · ${g.list.length.toLocaleString()} photographs`));
+        const open = show => { btn.setAttribute('aria-expanded', String(show)); if (show) build(); box.hidden = !show; };
+        btn.addEventListener('click', () => open(btn.getAttribute('aria-expanded') !== 'true'));
+        h.replaceChildren(btn);
+        h.open = () => open(true);
+        const first = n === 0 || shown + g.list.length <= LONG_PAGE;
+        if (first) shown += g.list.length;
+        open(first);
+      } else build();
+      parts.push(h, box);
+    });
+    return parts;
+  }
+  const jumpTo = id => { const h = document.getElementById(id); h?.open?.(); h?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+  async function renderSection(slug) {
+    if (slug === 'backstage-portraits') { location.replace('#/s/people'); return; }   // old address
+    const s = index.sections.find(x => x.slug === slug);
+    if (!s) return renderSections();
+    let list = await getJSON(`data/sections/${slug}.json`);
+    const years = s.newest ? s.years.slice().reverse() : s.years;
+    if (s.newest) list = list.slice().reverse();
+    current = [];
+    const parts = [head(s.name, el('span', { class: 'mute' }, `${span(s.years)} · ${s.count} photographs`))];
+    const jump = el('nav', { class: 'jump' }, ...years.map(y => el('a', { href: `#y${slug}-${y}`, onclick: e => { e.preventDefault(); jumpTo(`y${slug}-${y}`); } }, y)));
+    if (s.years.length > 1) parts.push(jump);
+    parts.push(...grouped(years.map(y => ({ id: `y${slug}-${y}`, label: y, list: list.filter(p => p[3].startsWith(y)) })), list.length > LONG_PAGE && years.length > 1));
+    view.replaceChildren(...parts);
+  }
+
+  // Archive: every year and month
+  function renderArchive() {
+    const years = Object.keys(index.years).sort();
+    const max = Math.max(...Object.values(index.years));
+    view.replaceChildren(head('Archive', el('span', { class: 'mute' }, `${index.total.toLocaleString()} photographs`)),
+      el('ol', { class: 'years' }, ...years.map(y => {
+        const months = Object.keys(index.months).filter(m => m.startsWith(y));
+        return el('li', {},
+          el('a', { class: 'yr', href: `#/y/${y}` }, y),
+          el('div', { class: 'bar' }, el('i', { style: `width:${index.years[y] / max * 100}%` })),
+          el('span', { class: 'mute' }, index.years[y].toLocaleString()),
+          el('div', { class: 'months' }, ...months.map(m => el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
+      })));
+  }
+
+  async function renderYear(key) {
+    const y = key.slice(0, 4);
+    if (!index.years[y]) return renderArchive();
+    const list = (await getJSON(`data/years/${y}.json`)).filter(p => p[3].startsWith(key));
+    const years = Object.keys(index.years).sort(), i = years.indexOf(y);
+    const nav = el('span', { class: 'mute' },
+      years[i - 1] ? el('a', { href: `#/y/${years[i - 1]}` }, `← ${years[i - 1]}`) : '', '   ',
+      years[i + 1] ? el('a', { href: `#/y/${years[i + 1]}` }, `${years[i + 1]} →`) : '');
+    current = [];
+    const parts = [head(key.length > 4 ? monthName(key) : y, nav)];
+    const months = [...new Set(list.map(p => p[3].slice(0, 7)))];
+    if (key.length === 4 && months.length > 1) parts.push(el('nav', { class: 'jump' }, ...months.map(m => el('a', { href: `#m${m}`, onclick: e => { e.preventDefault(); jumpTo(`m${m}`); } }, MONTHS[+m.slice(5) - 1].slice(0, 3)))));
+    if (key.length === 4) {
+      const big = list.length > LONG_PAGE && months.length > 1;
+      const groups = grouped(months.map(m => ({ id: `m${m}`, label: big ? MONTHS[+m.slice(5) - 1] : el('a', { href: `#/y/${m}` }, MONTHS[+m.slice(5) - 1]), list: list.filter(p => p[3].startsWith(m)) })), big);
+      parts.push(...groups);
+    } else {
+      // One month: load in batches so a very busy month stays quick
+      const grid = masonry(), more = el('button', { class: 'more' }, 'More');
+      let pos = 0;
+      const add = () => { grid.add(cells(list.slice(pos, pos + BATCH * 4))); pos += BATCH * 4; if (pos >= list.length) more.remove(); };
+      more.addEventListener('click', add); add();
+      parts.push(grid.el, el('div', { class: 'more-wrap' }, more));
+    }
+    view.replaceChildren(...parts);
+  }
+
+  // Tags: an index of every tag, and a page per tag (newest first, loaded in batches)
+  async function renderTags() {
+    const tags = await getJSON('data/tags.json');
+    const byName = tags.slice().sort((a, b) => a[0].localeCompare(b[0]));
+    view.replaceChildren(head('Tags', el('span', { class: 'mute' }, `${tags.length.toLocaleString()} tags`)),
+      el('div', { class: 'taglist' }, ...byName.map(([t, n]) => el('a', { href: `#/t/${t}` }, t, el('span', { class: 'mute' }, ` ${n}`)))));
+  }
+  async function renderTag(t) {
+    const list = await getJSON(`data/tag/${t}.json`).catch(() => null);
+    if (!list) return renderTags();
+    const order = list.slice().reverse();
+    current = [];
+    let pos = 0;
+    const grid = masonry();
+    const more = el('button', { class: 'more' }, 'More');
+    const add = () => { grid.add(cells(order.slice(pos, pos + BATCH * 2))); pos += BATCH * 2; if (pos >= order.length) more.remove(); };
+    more.addEventListener('click', add);
+    add();
+    view.replaceChildren(head(t, el('span', { class: 'mute' }, `${list.length.toLocaleString()} photographs  ·  `, el('a', { href: '#/tags' }, 'All tags'))),
+      grid.el, el('div', { class: 'more-wrap' }, more));
+  }
+
+  // Search: runs in the browser. The index (data/search.json) and MiniSearch load the first time Search opens.
+  // Search row: [id, server, secret, date, title, sectionIndex, ratio, "tags · caption"]
+  let searchReady = null;
+  const loadSearch = () => searchReady ||= Promise.all([
+    new Promise((ok, fail) => { const sc = el('script', { src: 'https://festival-photography.com/vendor/minisearch.min.js' }); sc.addEventListener('load', ok); sc.addEventListener('error', fail); document.head.append(sc); }),
+    getJSON('data/search.json')
+  ]).then(([, rows]) => {
+    const ms = new MiniSearch({
+      idField: 'i', fields: ['title', 'sec', 'text', 'when'],
+      searchOptions: { prefix: true, fuzzy: 0.2, combineWith: 'AND', boost: { title: 3, sec: 2 } }
+    });
+    ms.addAll(rows.map((p, i) => ({ i, title: p[4], sec: sectionName(p), text: p[7] || '', when: `${p[3].slice(0, 4)} ${MONTHS[+p[3].slice(5, 7) - 1]}` })));
+    return { ms, rows };
+  });
+
+  async function renderSearch(q0) {
+    current = [];
+    const input = el('input', { type: 'search', class: 'search-box', placeholder: 'Search artists, festivals, places, years…', 'aria-label': 'Search', autocomplete: 'off', spellcheck: 'false' });
+    input.value = q0;
+    const years = Object.keys(index.years).sort().reverse();
+    const fest = el('select', { 'aria-label': 'Festival' }, el('option', { value: '' }, 'All festivals'), ...index.sections.map((s, i) => el('option', { value: String(i) }, s.name)));
+    const year = el('select', { 'aria-label': 'Year' }, el('option', { value: '' }, 'All years'), ...years.map(y => el('option', { value: y }, y)));
+    const status = el('p', { class: 'mute search-status' }, 'Loading the archive…');
+    const results = el('div', {});
+    view.replaceChildren(head('Search'), el('div', { class: 'search-bar' }, input, fest, year), status, results);
+    input.focus();
+    const { ms, rows } = await loadSearch();
+    let timer = 0;
+    const run = () => {
+      const q = input.value.trim(), f = fest.value, y = year.value;
+      history.replaceState(null, '', `#/search${q ? '/' + encodeURIComponent(q) : ''}`);
+      const keep = p => (f === '' || String(p[5]) === f) && (y === '' || p[3].startsWith(y));
+      let list;
+      if (q) list = ms.search(q).map(r => rows[r.id]).filter(keep);
+      else if (f || y) list = rows.filter(keep).reverse();
+      else { status.textContent = `Search ${rows.length.toLocaleString()} photographs by artist, festival, place, tag or year.`; results.replaceChildren(); return; }
+      status.textContent = list.length ? `${list.length.toLocaleString()} photograph${list.length === 1 ? '' : 's'}` : 'Nothing found. Try fewer words, or a different spelling.';
+      current = [];
+      let pos = 0;
+      const grid = masonry();
+      const more = el('button', { class: 'more' }, 'More');
+      const add = () => { grid.add(cells(list.slice(pos, pos + BATCH * 2))); pos += BATCH * 2; if (pos >= list.length) more.remove(); };
+      more.addEventListener('click', add);
+      add();
+      results.replaceChildren(grid.el, list.length > BATCH * 2 ? el('div', { class: 'more-wrap' }, more) : '');
+    };
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 180); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); run(); input.blur(); } });
+    fest.addEventListener('change', run);
+    year.addEventListener('change', run);
+    run();
+  }
+
+  // Private tick-list (not in the menu): 2012–2016 photos not yet in People, likely portraits first.
+  // Tap to select; selections are kept in this browser; "Copy list" copies the photo ids.
+  async function renderPick() {
+    const KEY = 'pick-people';
+    const sel = new Set(JSON.parse(localStorage[KEY] || '[]'));
+    const ppl = new Set((await getJSON('data/sections/people.json')).map(p => p[0]));
+    const rx = /portrait|studio|backstage|interview|headshot|promo|press|offstage|band ?shot|posed/i;
+    const likely = [], rest = [];
+    for (const y of ['2012', '2013', '2014', '2015', '2016']) {
+      if (!index.years[y]) continue;
+      const [list, tags, caps] = await Promise.all(['years', 'tags', 'captions'].map(d => getJSON(`data/${d}/${y}.json`).catch(() => ({}))));
+      for (const p of list) {
+        if (ppl.has(p[0])) continue;
+        (rx.test(`${p[4]} ${(tags[p[0]] || []).join(' ')} ${caps[p[0]] || ''}`) ? likely : rest).push(p);
+      }
+    }
+    const count = el('span', {});
+    const save = () => { localStorage[KEY] = JSON.stringify([...sel]); count.textContent = `${sel.size} selected`; };
+    const copy = el('button', { class: 'more', onclick: async () => {
+      await navigator.clipboard.writeText([...sel].join(','));
+      copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy list', 1500);
+    } }, 'Copy list');
+    const clear = el('button', { class: 'mute', onclick: () => { if (sel.size) { sel.clear(); save(); view.querySelectorAll('.pick .on').forEach(n => n.classList.remove('on')); } } }, 'Clear');
+    const tile = p => {
+      const t = el('button', { class: 'tile' + (sel.has(p[0]) ? ' on' : ''), title: `${p[4] || ''} ${niceDate(p[3])}`.trim() }, img(p, ['q', 'n', '']));
+      t.addEventListener('click', () => { sel.has(p[0]) ? sel.delete(p[0]) : sel.add(p[0]); t.classList.toggle('on'); save(); });
+      return t;
+    };
+    const groups = list => {
+      const out = [], byM = {};
+      for (const p of list) (byM[p[3].slice(0, 7)] ||= []).push(p);
+      for (const m of Object.keys(byM).sort().reverse()) out.push(el('h2', { class: 'sub' }, `${monthName(m)} · ${byM[m].length}`), el('div', { class: 'pick' }, ...byM[m].map(tile)));
+      return out;
+    };
+    save();
+    view.replaceChildren(
+      head('People shortlist, 2012–2016', el('span', { class: 'mute' }, `${likely.length + rest.length} photos not yet in People`)),
+      el('p', { class: 'pick-help' }, 'Tap every photo that should be in People. Your picks are saved in this browser. When you are done, press Copy list and paste it to Claude.'),
+      el('h2', { class: 'sub' }, `Most likely (${likely.length})`), el('div', { class: 'pick' }, ...likely.map(tile)),
+      el('h2', { class: 'sub' }, `Everything else (${rest.length})`), ...groups(rest),
+      el('div', { class: 'pick-bar' }, count, clear, copy));
+  }
+
+  function renderInfo() {
+    view.replaceChildren(el('section', { class: 'info' },
+      el('p', {}, 'Twenty years of music festivals, club nights and the crowds who make them. Photographs by Daniel Boud, a Sydney photographer working in live music and the performing arts.'),
+      el('p', {}, 'The homepage pulls a fresh random selection from the archive every time you visit. The complete archive lives on ', el('a', { href: `https://www.flickr.com/photos/${FLICKR_USER}/` }, 'Flickr'), '.'),
+      el('p', {}, 'Prints, licensing and commissions: ', el('a', { href: 'https://danielboud.com' }, 'danielboud.com'))));
+  }
+
+  // Lightbox
+  const lb = document.getElementById('lightbox');
+  const lbFig = lb.querySelector('figure');
+  function openLb(i) { lbIndex = i; showLb(); lb.hidden = false; document.body.style.overflow = 'hidden'; }
+  function closeLb() { lb.hidden = true; document.body.style.overflow = ''; }
+  // Camera details load per year, only when someone opens the full-screen view
+  const exifLine = async p => {
+    const all = await getJSON(`data/exif/${p[3].slice(0, 4)}.json`).catch(() => ({}));
+    const [camera, lens, focal, f, shutter, iso] = (all[p[0]] || '').split('|');
+    return [camera, lens, focal, f && (f.startsWith('f/') ? f : `f/${f}`), shutter && `${(shutter.match(/\((1\/[\d.]+)\)/) || [, shutter.replace(/\s*sec.*$/, '')])[1]}s`, iso && `ISO ${iso}`].filter(Boolean).join('  ·  ');
+  };
+  function showLb() {
+    const p = current[lbIndex];
+    const sec = sectionName(p);
+    const meta = el('div', { class: 'meta' });
+    const capt = el('div', { class: 'caption' });
+    const tagRow = el('div', { class: 'tags' });
+    lbFig.replaceChildren(img(p, BIG, true), el('figcaption', { class: 'cap' },
+      p[4] ? el('div', { class: 'title' }, p[4]) : '',
+      capt,
+      el('div', {},
+        sec ? el('a', { href: `#/s/${index.sections[p[5]].slug}` }, sec) : '', sec ? '  ·  ' : '',
+        el('a', { href: `#/y/${p[3].slice(0, 7)}` }, niceDate(p[3])), '  ·  ',
+        el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')),
+      meta, tagRow));
+    exifLine(p).then(t => { if (current[lbIndex] === p) meta.textContent = t; });
+    getJSON(`data/captions/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => { if (current[lbIndex] === p) capt.textContent = all[p[0]] || ''; });
+    getJSON(`data/tags/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => {
+      if (current[lbIndex] === p) tagRow.replaceChildren(...(all[p[0]] || []).map(t => el('a', { href: `#/t/${t}` }, t)));
+    });
+  }
+  const step = d => { lbIndex = (lbIndex + d + current.length) % current.length; showLb(); };
+  lb.querySelector('.lb-close').addEventListener('click', closeLb);
+  lb.querySelector('.lb-prev').addEventListener('click', () => step(-1));
+  lb.querySelector('.lb-next').addEventListener('click', () => step(1));
+  lbFig.addEventListener('click', e => { if (e.target.tagName === 'A') closeLb(); });
+  document.addEventListener('keydown', e => {
+    if (lb.hidden) return;
+    if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+  });
+
+  function route() {
+    closeLb();
+    leaveHome();
+    const h = location.hash.replace(/^#\/?/, '');
+    const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/gigs') ? 's/gigs' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h.startsWith('search') ? 'search' : h;
+    document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
+    window.scrollTo(0, 0);
+    if (h === 'festivals') renderSections();
+    else if (h === 'archive') renderArchive();
+    else if (h === 'info') renderInfo();
+    else if (h === 'tags') renderTags();
+    else if (h === 'pick') renderPick();
+    else if (h === 'search' || h.startsWith('search/')) renderSearch(decodeURIComponent(h.slice(7)));
+    else if (h.startsWith('t/')) renderTag(decodeURIComponent(h.slice(2)).replace(/[^a-z0-9]/g, ''));
+    else if (h.startsWith('s/')) renderSection(h.slice(2));
+    else if (h.startsWith('y/')) renderYear(h.slice(2));
+    else renderHome();
+  }
+
+  // Keep the header height in a CSS variable so the year links can stick just below it
+  const topBar = document.querySelector('.top');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', topBar.offsetHeight + 'px')).observe(topBar);
+
+  getJSON('data/index.json').then(d => { index = d; route(); window.addEventListener('hashchange', route); })
+    .catch(() => { view.textContent = 'Could not load photographs.'; });
+})();
+</script>
+</body>
+</html>

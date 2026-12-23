@@ -66,26 +66,85 @@
   const masonryOf = list => { const m = masonry(); m.add(cells(list)); return m.el; };
   const head = (title, right) => el('div', { class: 'section-head' }, el('h1', {}, title), right || '');
 
-  // Home: intro line, festival strip, then a fresh random selection on every visit
+  // Home: intro line, then an endless wall of random photos that runs in every direction.
+  // Drag it, or scroll with two fingers; left alone it drifts slowly. New photos are drawn as you go.
+  let leaveHome = () => {};
   async function renderHome() {
     const pool = await getJSON('data/pool.json');
-    let order = shuffle(pool), pos = 0;
+    if (!isHome()) return;                       // moved to another page while loading
+    const years = Object.keys(index.years).length;
+    const wall = el('div', { class: 'wall', tabindex: '0', role: 'region', 'aria-label': 'Random photographs. Drag, scroll or use the arrow keys to look around.' });
+    leaveHome();
+    document.body.classList.add('home');
+    view.replaceChildren(el('h1', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years} years of festivals, gigs and parties.`), wall);
     current = [];
-    const grid = masonry();
-    const more = el('button', { class: 'more' }, 'More');
-    const add = () => { grid.add(cells(order.slice(pos, pos + BATCH))); pos += BATCH; if (pos >= order.length) more.remove(); };
-    more.addEventListener('click', add);
-    add();
-    const extra = [];
-    {
-      const years = Object.keys(index.years).sort();
-      const fests = index.sections;
-      extra.push(el('p', { class: 'intro' }, `${index.total.toLocaleString()} photographs from ${years.length} years of festivals, gigs and parties.`),
-        el('div', { class: 'strip' }, ...fests.map(s => el('a', { href: `#/s/${s.slug}` }, img(coverOf(s), BIG), el('span', {}, s.name, el('small', {}, `${span(s.years)} · ${s.count.toLocaleString()}`))))));
-    }
-    view.replaceChildren(...extra,
-      head('From the archive', el('a', { href: '#/', onclick: e => { e.preventDefault(); route(); } }, 'Shuffle')),
-      grid.el, el('div', { class: 'more-wrap' }, more));
+    leaveHome = startWall(wall, pool);
+  }
+  const isHome = () => /^#?\/?$/.test(location.hash);
+
+  function startWall(wall, pool) {
+    const GAP = 3, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let W, H, colW, cols = [], ox = 0, oy = 0, vx = 0, vy = 0, from = null, moved = 0, idle = 90, last = performance.now(), raf = 0, bag = [];
+    const tile = () => {
+      if (!bag.length) bag = shuffle(pool);
+      const p = bag.pop(), i = current.push(p) - 1, h = Math.round((colW - GAP) * (p[6] || 0.667));
+      const n = el('div', { class: 'tile', style: `width:${colW - GAP}px;height:${h}px`, onclick: () => { if (moved < 6) openLb(i); } }, img(p, THUMB, true), el('div', { class: 'cap' }, caption(p)));
+      wall.append(n);
+      return { n, h, y: 0 };
+    };
+    const build = () => {
+      if (wall.clientWidth === W && Math.abs(wall.clientHeight - H) < 120) { H = wall.clientHeight; return; }   // ignore phone address bars sliding away
+      wall.replaceChildren(); current = [];
+      W = wall.clientWidth; H = wall.clientHeight;
+      colW = Math.round(Math.max(170, Math.min(400, W * 0.235)));
+      ox = oy = vx = vy = 0;
+      cols = Array.from({ length: Math.ceil(W / colW) + 2 }, (_, c) => {
+        const col = { x: (c - 1) * colW, tiles: [] };
+        for (let y = -colW * (0.4 + Math.random()); y < H + colW;) { const t = tile(); t.y = y; y += t.h + GAP; col.tiles.push(t); }
+        return col;
+      });
+    };
+    const frame = now => {
+      const dt = Math.min(40, now - last) / 16.7; last = now;
+      if (!from) {
+        ox += vx * dt; oy += vy * dt; vx *= 0.95 ** dt; vy *= 0.95 ** dt; idle += dt;
+        if (idle > 90 && !calm.matches && lb.hidden) { ox -= 0.35 * dt; oy -= 0.55 * dt; }
+      }
+      const span = cols.length * colW;
+      for (const c of cols) {
+        while (c.x + ox < -colW * 1.5) c.x += span;
+        while (c.x + ox > span - colW * 1.5) c.x -= span;
+        const t = c.tiles;
+        while (t.at(-1).y + oy + t.at(-1).h < H + colW * 0.5) { const n = tile(), z = t.at(-1); n.y = z.y + z.h + GAP; t.push(n); }
+        while (t[0].y + oy > -colW * 0.5) { const n = tile(); n.y = t[0].y - n.h - GAP; t.unshift(n); }
+        while (t[0].y + oy + t[0].h < -H) t.shift().n.remove();
+        while (t.at(-1).y + oy > H * 2) t.pop().n.remove();
+        for (const n of t) n.n.style.transform = `translate3d(${c.x + ox}px,${n.y + oy}px,0)`;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const down = e => { if (e.button) return; from = [e.clientX, e.clientY]; moved = 0; vx = vy = 0; };
+    const move = e => {
+      if (!from) return;
+      const dx = e.clientX - from[0], dy = e.clientY - from[1];
+      from = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
+      ox += dx; oy += dy; vx = vx * 0.4 + dx * 0.6; vy = vy * 0.4 + dy * 0.6;
+      if (moved > 6) wall.classList.add('dragging');
+    };
+    const up = () => { from = null; idle = 0; wall.classList.remove('dragging'); };
+    wall.addEventListener('pointerdown', down);
+    wall.addEventListener('wheel', e => { if (e.ctrlKey) return; e.preventDefault(); const k = e.deltaMode ? 30 : 1; ox -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k; if (!e.shiftKey) oy -= e.deltaY * k; vx = vy = 0; idle = 0; }, { passive: false });
+    wall.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!d || !lb.hidden) return;
+      e.preventDefault(); vx = d[0] * 14; vy = d[1] * 14; idle = 0;
+    });
+    const events = { pointermove: move, pointerup: up, pointercancel: up };
+    for (const k in events) addEventListener(k, events[k]);
+    const ro = new ResizeObserver(build);
+    build(); ro.observe(wall);
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); for (const k in events) removeEventListener(k, events[k]); document.body.classList.remove('home'); leaveHome = () => {}; };
   }
 
   // Festivals & series: covers
@@ -353,6 +412,7 @@
 
   function route() {
     closeLb();
+    leaveHome();
     const h = location.hash.replace(/^#\/?/, '');
     const top = h.startsWith('s/crowds') ? 's/crowds' : h.startsWith('s/people') ? 's/people' : h.startsWith('s/gigs') ? 's/gigs' : h.startsWith('s/') ? 'festivals' : h.startsWith('y/') ? 'archive' : h.startsWith('t/') ? 'tags' : h.startsWith('search') ? 'search' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + top));
