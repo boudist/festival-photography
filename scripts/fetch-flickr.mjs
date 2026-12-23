@@ -178,6 +178,16 @@ if (process.env.REPORT) {
     if (w) wordCount.set(w, (wordCount.get(w) || 0) + 1);
     if (MUSIC.test(`${p.title} ${p.tags} ${p.description?._content || ''}`)) music++;
   }
+  // Gigs albums: what's in each, by day (to spot travel or other non-gig shoots)
+  for (const a of (cfg.sections.find(x => x.slug === 'gigs')?.albums || [])) {
+    const set = sets.find(x => x.id === a); const byDay = new Map();
+    for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) {
+      const q = byId.get(p.id); if (!q || !kept.has(p.id)) continue;
+      const k = q.datetaken.slice(0, 10); const e = byDay.get(k) || byDay.set(k, { n: 0, t: new Set(), tags: new Map() }).get(k); e.n++; if (e.t.size < 4) e.t.add(q.title);
+      for (const t of tagsOf(q)) e.tags.set(t, (e.tags.get(t) || 0) + 1);
+    }
+    for (const [k, e] of [...byDay].sort()) console.log(`GIGALBUM ${set?.title._content} | ${k} | ${e.n} | ${[...e.t].join(' / ')} | ${[...e.tags].sort((x, y) => y[1] - x[1]).slice(0, 8).map(x => x[0]).join(' ')}`);
+  }
   // Where each section's photos come from, by day: tag, title or album (named)
   for (const { s: sc, ids } of found) {
     if (!['v-festival', 'sound-relief', 'come-together', 'great-escape', 'more-festivals'].includes(sc.slug)) continue;
