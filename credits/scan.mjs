@@ -130,6 +130,13 @@ async function thumbs() {
   await seal('thumbs.enc', gzipSync(JSON.stringify(out)));
 }
 
+async function readTags(tmp) {
+  // exiftool returns an error code when any one file has no metadata, but still prints the rest
+  const { stdout } = await promisify(execFile)('exiftool', ['-json', '-G1', '-a', '-q', '-q', '-m', ...FIELDS.map(x => '-' + x), tmp], { maxBuffer: 1 << 29 })
+    .catch(e => { if (e.stdout) return e; throw new Error('exiftool failed'); });
+  return JSON.parse(stdout || '[]');
+}
+
 async function main() {
   if (run.step === 'key') return seal('key.enc', gzipSync(JSON.stringify({ key: RETURN_KEY.toString('hex') })));
   if (run.step === 'thumbs') return thumbs();
@@ -153,12 +160,18 @@ async function main() {
       if (!b) { noFile++; return; }
       await writeFile(`${tmp}/${p.id}.jpg`, b);
     });
-    // exiftool returns an error code when any one file has no metadata, but still prints the rest
-    const { stdout } = await promisify(execFile)('exiftool', ['-json', '-G1', '-a', '-q', '-q', '-m', ...FIELDS.map(x => '-' + x), tmp], { maxBuffer: 1 << 29 })
-      .catch(e => { if (e.stdout) return e; throw new Error('exiftool failed'); });
-    for (const { SourceFile, ...rest } of JSON.parse(stdout || '[]')) embedded[SourceFile.split('/').pop().replace('.jpg', '')] = rest;
+    for (const { SourceFile, ...rest } of await readTags(tmp)) embedded[SourceFile.split('/').pop().replace('.jpg', '')] = rest;
     console.log(`${Math.min(at + 500, all.length)} checked ${JSON.stringify(seen)}`);
   }
+  // Flickr's copies drop the XMP fields and camera details, so check the original of anything with no credit so far
+  const NAMES = /:(Artist|XPAuthor|Copyright|CopyrightNotice|By-line|Credit|Source|Creator|Rights)$/;
+  const bare = all.filter(p => p.url_o && !Object.entries(embedded[p.id] || {}).some(([k, v]) => NAMES.test(k) && String(v).trim()));
+  await rm(tmp, { recursive: true, force: true });
+  await mkdir(tmp, { recursive: true });
+  let gave = 0;
+  await pool(bare, 3, async p => { const b = await fetchHeader(p.url_o); if (b) await writeFile(`${tmp}/${p.id}.jpg`, b); else gave++; });
+  for (const { SourceFile, ...rest } of await readTags(tmp)) embedded[SourceFile.split('/').pop().replace('.jpg', '')] = { ...rest, original: 1 };
+  console.log(`Originals checked: ${bare.length - gave} of ${bare.length} ${JSON.stringify(seen)}`);
   console.log(`Files read: ${all.length - noFile}, not readable: ${noFile}`);
   const photos = all.map(p => ({ id: p.id, public: +p.ispublic, title: p.title, desc: p.description?._content || '', tags: p.tags || '', taken: p.datetaken,
     uploaded: +p.dateupload, views: +p.views || 0, thumb: p.url_n || p.url_m || '', original: !!p.url_o, file: embedded[p.id] || null }));
