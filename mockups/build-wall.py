@@ -15,7 +15,7 @@ for p in d['photos']:
 out = []
 for g, l in G.items():
     l.sort(key=lambda p: p[8] if g in ('dark', 'light') else -p[8])
-    out += l[:220] + random.sample(l[220:], min(100, len(l[220:]))); print(g, len(l))
+    out += l[:220] + random.sample(l[220:], min(40, len(l[220:]))); print(g, len(l))
 print('in mockup', len(out))
 h = open('site/index.html').read()
 h = h.replace('<link rel="stylesheet" href="style.css?v=dev">', '<meta name="robots" content="noindex"><style>' + open('site/style.css').read() + '</style>')

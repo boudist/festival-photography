@@ -86,7 +86,7 @@
   // [hue 0-23, strength, brightness], worked out by scripts/colours.mjs. The purest photos go in the middle
   // of a patch and the mixed ones around its edge, so the patches melt into each other.
   const HUES = [['#a3171f', 23, 0], ['#c0600f', 1, 2], ['#b08a14', 3, 4], ['#1d7048', 5, 11], ['#137a9c', 12, 14], ['#1f35b0', 15, 16], ['#6a24b0', 17, 20], ['#b81a7c', 21, 22]];
-  const DARK = 8, LIGHT = 9, GREY = 12, RARE = 7;   // gold and green stage light is rare, so it gets in more easily
+  const DARK = 8, LIGHT = 9, GREY = 15, RARE = 7;   // gold and green stage light is rare, so it gets in more easily
   const colourOf = p => {
     const h = p[7] ?? 0, strength = p[8] ?? 0, bright = p[9] ?? 0;
     if (strength < (h > 2 && h < 12 ? RARE : GREY)) return bright < 40 ? DARK : LIGHT;
@@ -97,7 +97,7 @@
     const full = Array.from({ length: 10 }, () => []);
     for (const p of pool) full[colourOf(p)].push(p);
     full.forEach((l, g) => l.sort((a, b) => g === DARK ? a[8] - b[8] || a[9] - b[9] : g === LIGHT ? b[9] - a[9] : b[8] - a[8]));
-    const groups = full.map((_, g) => g).filter(g => full[g].length > 12), left = full.map(l => l.slice());
+    const groups = [0, 1, 2, 3, DARK, 4, 5, 6, 7, LIGHT].filter(g => full[g].length > 12), left = full.map(l => l.slice());
     const seed = Math.random() * 1e4 | 0, SIZE = 3.4;
     const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed) * 43758.5453; return v - Math.floor(v); };
     // Stepping 1 across and 3 down the list of colours keeps touching patches different
@@ -111,7 +111,7 @@
       }
       const edge = best / second;                          // 0 in the middle of a patch, 1 on its border
       if (!left[g].length) left[g] = full[g].slice();
-      const at = Math.min(left[g].length - 1, Math.floor((edge * 0.6 + Math.random() * 0.4) * left[g].length));
+      const at = Math.min(left[g].length - 1, Math.floor((edge * 0.55 + Math.random() * 0.25) * left[g].length));
       return { p: left[g].splice(at, 1)[0], hex: hexOf(g) };
     };
   }
