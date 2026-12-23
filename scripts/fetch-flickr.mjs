@@ -143,6 +143,7 @@ for (const s of cfg.sections) {
   if (albumWords.length) for (const set of sets.filter(x => titleHit(x.title._content, albumWords))) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
   if (notWords.length) for (const id of [...ids]) if (titleHit(byId.get(id)?.title || '', notWords)) ids.delete(id);
   if (s.exclude_dates) for (const id of [...ids]) if (s.exclude_dates.includes(byId.get(id)?.datetaken.slice(0, 10))) ids.delete(id);
+  for (const id of s.exclude_photos || []) ids.delete(id);   // single photos left out of this section only (Flickr ids)
   // skip_earlier_sections: leave out photos already in a section above (e.g. festival shots tagged livemusic stay out of Gigs)
   if (s.skip_earlier_sections) {
     for (const f of found) for (const id of f.ids) ids.delete(id);
