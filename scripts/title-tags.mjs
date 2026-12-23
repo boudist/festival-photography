@@ -344,9 +344,42 @@ async function addTags() {
   console.log(`Added ${tags.join(', ')} to ${ok} of ${ids.length} photos.`);
 }
 
+// Replace a mistyped tag: run.json { "step": "fix-tags", "fixes": [{ "from": "pjharveylivemusic", "to": ["pjharvey", "livemusic"] }] }
+// Finds public photos carrying the "from" tag, adds the "to" tags, then removes the "from" tag. Log: title-tags/fixed.json
+async function fixTags() {
+  const tok = unseal((await readFile(f('token.enc'), 'utf8')).trim());
+  const fixes = run.fixes || [];
+  const photos = [];
+  for (let page = 1, n = 1; page <= n; page++) {
+    const j = await call('flickr.people.getPublicPhotos', { user_id: USER, extras: 'tags', per_page: '500', page: String(page) });
+    n = j.photos.pages; photos.push(...j.photos.photo);
+  }
+  const log = await readJson('fixed.json', {});
+  for (const fx of fixes) {
+    const ids = photos.filter(p => (p.tags || '').split(' ').includes(fx.from)).map(p => p.id);
+    console.log(`"${fx.from}" on ${ids.length} photos -> ${fx.to.join(', ')}`);
+    let ok = 0;
+    for (const id of ids) {
+      try {
+        await apiPost('flickr.photos.addTags', { photo_id: id, tags: fx.to.map(t => `"${t.replace(/"/g, '')}"`).join(' ') }, tok);
+        const info = await call('flickr.photos.getInfo', { photo_id: id });
+        for (const t of info.photo.tags.tag.filter(t => t._content === fx.from)) await apiPost('flickr.photos.removeTag', { tag_id: t.id }, tok);
+        log[id] = [...(log[id] || []), { from: fx.from, to: fx.to }];
+        ok++;
+      } catch (e) {
+        console.log(`${id}: ${e.message}`);
+        if (e.flickr === 98 || e.flickr === 99) throw e;
+      }
+      await new Promise(r => setTimeout(r, 1100));
+    }
+    console.log(`Fixed ${ok} of ${ids.length}`);
+  }
+  await writeFile(f('fixed.json'), JSON.stringify(log, null, 1));
+}
+
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').href) {
   if (!KEY) { console.error('Set FLICKR_API_KEY'); process.exit(1); }
-  const steps = { preview, 'auth-start': authStart, 'auth-finish': authFinish, write, 'add-tags': addTags };
+  const steps = { preview, 'auth-start': authStart, 'auth-finish': authFinish, write, 'add-tags': addTags, 'fix-tags': fixTags };
   if (!steps[run.step]) throw new Error(`Unknown step "${run.step}"`);
   if (run.step !== 'preview' && !SECRET) throw new Error('Add the FLICKR_API_SECRET repo secret first');
   await steps[run.step]();
