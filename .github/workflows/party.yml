@@ -17,6 +17,7 @@ jobs:
         env:
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
           LIST_TAG: party
+          THUMBS: '1'
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

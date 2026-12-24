@@ -181,15 +181,15 @@ if (process.env.LIST_TAG) {
   const thumbs = {}; let waits = 0;
   if (process.env.THUMBS) for (const p of want) {
     for (let t = 0; t < 4 && !thumbs[p.id] && waits < 60; t++) {
-      const r = await fetch(`https://live.staticflickr.com/${p.server}/${p.id}_${p.secret}_m.jpg`).catch(() => null);
+      const r = await fetch(`https://live.staticflickr.com/${p.server}/${p.id}_${p.secret}_${p.tags.includes('purplesneakers') ? 't' : 'm'}.jpg`).catch(() => null);
       if (r?.ok) thumbs[p.id] = Buffer.from(await r.arrayBuffer()).toString('base64');
       else { waits++; await new Promise(f => setTimeout(f, (Number(r?.headers.get('retry-after')) || 5 * (t + 1)) * 1000)); }
     }
-    await new Promise(f => setTimeout(f, 80));
+    await new Promise(f => setTimeout(f, 60));
   }
   console.log(`Listed ${want.length}, previews ${Object.keys(thumbs).length}, waits ${waits}`);
   const data = gzipSync(JSON.stringify({ thumbs, photos: want.map(p => ({ id: p.id, taken: p.datetaken, title: p.title, tags: tagsOf(p), desc: p.description?._content || '', updated: p.lastupdate, albums: albums[p.id] || [],
-    sections: sections.filter(s => s.ids.includes(p.id)).map(s => s.cfg.slug), kept: keptIds.has(p.id), picked: pickedIds.has(p.id), tagged: tagsOf(p).includes(tag), hidden: hidden.has(p.id) || hasTag(p, excludeTags) })) }));
+    server: p.server, secret: p.secret, sections: sections.filter(s => s.ids.includes(p.id)).map(s => s.cfg.slug), kept: keptIds.has(p.id), picked: pickedIds.has(p.id), tagged: tagsOf(p).includes(tag), hidden: hidden.has(p.id) || hasTag(p, excludeTags) })) }));
   const key = randomBytes(32), iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key, iv), body = Buffer.concat([c.update(data), c.final()]);
   await writeFile(new URL('party/list.enc', root), Buffer.concat([publicEncrypt({ key: await readFile(new URL('party/public-key.pem', root)), oaepHash: 'sha256' }, key), iv, c.getAuthTag(), body]));
   process.exit(0);
