@@ -34,7 +34,7 @@ Tags match **from the start of the word**: `laneway` also catches `laneway2018` 
 
 ## Titles
 
-The site shows your Flickr title under each photo. Camera filenames (`IMG_1234`, `DSC_0001`, `Untitled`) are hidden automatically, so a photo with no real title just shows its date.
+The site shows your Flickr title under each photo. Camera filenames (`IMG_1234`, `DSC_0001`, `Untitled`) are hidden automatically, so a photo with no real title just shows its date. File-style titles like `presets-loveboat-052` show as words (Presets loveboat).
 
 ## Camera details
 
@@ -57,6 +57,7 @@ All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub 
 
 ## Gigs and Parties (added 2026-12-22)
 - These two sections bring in non-festival photos. Anything in them is shown on the site, unless it has an exclude tag.
+- Single photos can also be added to any section by Flickr id: `photos` under that section in sections.json. The photo must be public. Added on 2026-12-24 with 299 photos from 17 events.
 - **Gigs**: albums such as Live Music and Bands, MTV The Lair, Live at the Chapel, The Annandale; venue tags `metrotheatre`, `enmoretheatre`, `lunaparkbigtop`, `liveatthechapel`; titles containing "live at", "concert" or listed artist names.
 - **Parties** (was Parties & Awards): Modular Christmas Party, MTV and ARIA awards, SMAC Awards, Party Shots.
   - Every photo with the Flickr tag `party` (exactly that word) goes in too, even if a rule above would hide it (`exact_tags` in sections.json). To take one out, remove the tag on Flickr.

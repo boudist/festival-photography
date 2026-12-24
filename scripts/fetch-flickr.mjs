@@ -58,6 +58,8 @@ const titleHit = (title, words) => words.some(w => title.toLowerCase().includes(
 const cleanTitle = t => {
   t = (t || '').trim();
   if (/^(img|dsc|dscf|dscn|_mg|_dsc|p\d|untitled|photo|image)[\s_\-]*\d*/i.test(t) || /^[\d\s_\-.]+$/.test(t)) return '';
+  // Exported file names ("presets-loveboat-052") read better as words
+  if (/^[a-z0-9]+(-[a-z0-9]+)+-\d{2,4}$/.test(t)) { t = t.replace(/-\d+$/, '').replace(/-/g, ' '); return t[0].toUpperCase() + t.slice(1); }
   // Drop frame numbers on the end ("Faker 042", "Pulp_12"); keep "Blink 182" and years
   return t.replace(/(\s+0\d{1,3}|_\d{1,4})$/, '').slice(0, 120);
 };
@@ -161,15 +163,19 @@ const isFestival = p => !hidden.has(p.id) && !hasTag(p, excludeTags) && !titleHi
 // (in that case it joins only this section). exclude_photos still wins.
 const exactTagged = s => all.filter(p => tagsOf(p).some(t => (s.exact_tags || []).includes(t)) && !(s.exclude_photos || []).includes(p.id)).map(p => p.id);
 const byExactTag = new Set(cfg.sections.flatMap(exactTagged));
+// photos: single photos picked by hand for one section (Flickr ids). They skip the exclude rules, like exact_tags.
+const handPicked = s => (s.photos || []).filter(id => byId.has(id));
+const picked = new Set(cfg.sections.flatMap(handPicked));
+for (const { slug, photos } of cfg.sections) if (photos) console.log(`${slug}: ${handPicked({ photos }).length} of ${photos.length} hand-picked photos found`);
 for (const { s, ids } of found) {
-  const kept = [...new Set([...[...ids].filter(id => isFestival(byId.get(id))), ...exactTagged(s)])];
+  const kept = [...new Set([...[...ids].filter(id => isFestival(byId.get(id))), ...exactTagged(s), ...handPicked(s)])];
   if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
   const idx = sections.length;
   for (const id of kept) if (!sectionOf.has(id)) sectionOf.set(id, idx);
   sections.push({ cfg: s, ids: kept });
 }
 
-const keep = all.filter(p => isFestival(p) || byExactTag.has(p.id));
+const keep = all.filter(p => isFestival(p) || byExactTag.has(p.id) || picked.has(p.id));
 const why = { tag: 0, album: 0, section: 0 };
 for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
 console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);
