@@ -1,0 +1,25 @@
+name: List left-out party photos (read-only)
+# Runs when party/run.json changes. Only reads from Flickr; the list is saved encrypted because this repo is public.
+on:
+  push:
+    paths: ['party/run.json']
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/fetch-flickr.mjs
+        env:
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          LIST_TAG: party
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add party
+          git commit -m "Party photo list, encrypted [skip ci]"
+          git push
