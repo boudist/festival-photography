@@ -156,56 +156,20 @@ for (const s of cfg.sections) {
 }
 const excludeTitles = (cfg.exclude_title_keywords || []).map(w => w.toLowerCase());
 const isFestival = p => !hidden.has(p.id) && !hasTag(p, excludeTags) && !titleHit(p.title || '', excludeTitles) && (baseFestival(p) || inNormalSection.has(p.id));
+// photos: single photos picked by hand for one section (Flickr ids). They skip the exclude rules, and only join that section.
+const picked = new Set(cfg.sections.flatMap(s => s.photos || []));
 for (const { s, ids } of found) {
-  const kept = [...ids].filter(id => isFestival(byId.get(id)));
+  const kept = [...new Set([...[...ids].filter(id => isFestival(byId.get(id))), ...(s.photos || []).filter(id => byId.has(id))])];
   if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
   const idx = sections.length;
   for (const id of kept) if (!sectionOf.has(id)) sectionOf.set(id, idx);
   sections.push({ cfg: s, ids: kept });
 }
 
-const keep = all.filter(isFestival);
+const keep = all.filter(p => isFestival(p) || picked.has(p.id));
 const why = { tag: 0, album: 0, section: 0 };
 for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
 console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);
-
-// LIST_TAG=party: save the left-out photos carrying that exact tag, encrypted (party/list.enc), then stop.
-// This repo and its logs are public, so only counts are logged.
-if (process.env.LIST_TAG) {
-  const { publicEncrypt, randomBytes, createCipheriv } = await import('node:crypto');
-  const tag = process.env.LIST_TAG, kept = new Set(keep.map(p => p.id));
-  const tagged = all.filter(p => tagsOf(p).includes(tag)), out = tagged.filter(p => !kept.has(p.id));
-  const ids = new Set(out.map(p => p.id)), albums = new Map();
-  for (const set of sets) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset'))
-    if (ids.has(p.id)) (albums.get(p.id) || albums.set(p.id, []).get(p.id)).push([set.id, set.title._content]);
-  const near = new Map();
-  for (const p of all) if (!kept.has(p.id)) for (const t of tagsOf(p)) if (t !== tag && t.includes(tag)) near.set(t, (near.get(t) || 0) + 1);
-  // Small previews, one at a time; if Flickr says slow down, wait before trying again
-  const thumbs = {};
-  let waits = 0;
-  for (const p of out) {
-    for (let t = 0; t < 4 && !thumbs[p.id]; t++) {
-      const r = await fetch(`https://live.staticflickr.com/${p.server}/${p.id}_${p.secret}_n.jpg`).catch(() => null);
-      if (r?.ok) thumbs[p.id] = Buffer.from(await r.arrayBuffer()).toString('base64');
-      else { waits++; await new Promise(f => setTimeout(f, (Number(r?.headers.get('retry-after')) || 5 * (t + 1)) * 1000)); }
-      if (waits > 40) break;
-    }
-    if (waits > 40) break;
-    await new Promise(f => setTimeout(f, 250));
-  }
-  console.log(`Previews: ${Object.keys(thumbs).length} of ${out.length}, waits ${waits}`);
-  const data = gzipSync(JSON.stringify({
-    thumbs, tagged: tagged.length, near: [...near],
-    on: tagged.filter(p => kept.has(p.id)).map(p => [p.id, p.datetaken, p.title, sectionOf.has(p.id) ? sections[sectionOf.get(p.id)].cfg.name : '']),
-    out: out.map(p => ({ id: p.id, server: p.server, secret: p.secret, taken: p.datetaken, title: p.title, tags: p.tags, desc: p.description?._content || '',
-      albums: albums.get(p.id) || [], w: p.width_z, h: p.height_z, url: p.url_z, excluded: hidden.has(p.id) || hasTag(p, excludeTags) })),
-  }));
-  const key = randomBytes(32), iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key, iv);
-  const body = Buffer.concat([c.update(data), c.final()]);
-  await writeFile(new URL('party/list.enc', root), Buffer.concat([publicEncrypt({ key: await readFile(new URL('party/public-key.pem', root)), oaepHash: 'sha256' }, key), iv, c.getAuthTag(), body]));
-  console.log(`Tagged ${tag}: ${tagged.length}, left out: ${out.length}`);
-  process.exit(0);
-}
 
 // REPORT=1: list what the filter leaves out (by album, tag, title words), then stop without building the site
 if (process.env.REPORT) {
