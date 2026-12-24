@@ -59,7 +59,8 @@ All of the lists above are in `sections.json`. Ask Claude, or edit it on GitHub 
 - These two sections bring in non-festival photos. Anything in them is shown on the site, unless it has an exclude tag.
 - **Gigs**: albums such as Live Music and Bands, MTV The Lair, Live at the Chapel, The Annandale; venue tags `metrotheatre`, `enmoretheatre`, `lunaparkbigtop`, `liveatthechapel`; titles containing "live at", "concert" or listed artist names.
 - **Parties** (was Parties & Awards): Modular Christmas Party, MTV and ARIA awards, SMAC Awards, Party Shots.
-  - 187 party photos Daniel picked by hand on 24 December 2026 are also in here (`photos` in sections.json, a list of Flickr photo ids). Picked photos show even if a rule above would hide them, and only in this section.
+  - Every photo with the Flickr tag `party` (exactly that word) goes in too, even if a rule above would hide it (`exact_tags` in sections.json). To take one out, remove the tag on Flickr.
+  - Media wall photos (posed or interviewed in front of a sponsor backdrop) are left out of Parties one by one: 212 Flickr ids in `exclude_photos`. Those that were on the site stay on the rest of it.
 - To add more: tag photos `livemusic` or `concert` and they go into Gigs (unless they're already in a festival section), or put "live at" in the title.
 
 ## More festival sections (added 2026-12-23)

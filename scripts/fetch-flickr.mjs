@@ -143,7 +143,6 @@ for (const s of cfg.sections) {
   if (albumWords.length) for (const set of sets.filter(x => titleHit(x.title._content, albumWords))) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
   if (notWords.length) for (const id of [...ids]) if (titleHit(byId.get(id)?.title || '', notWords)) ids.delete(id);
   if (s.exclude_dates) for (const id of [...ids]) if (s.exclude_dates.includes(byId.get(id)?.datetaken.slice(0, 10))) ids.delete(id);
-  for (const id of s.exclude_photos || []) ids.delete(id);   // single photos left out of this section only (Flickr ids)
   // skip_earlier_sections: leave out photos already in a section above (e.g. festival shots tagged livemusic stay out of Gigs)
   if (s.skip_earlier_sections) {
     for (const f of found) for (const id of f.ids) ids.delete(id);
@@ -152,48 +151,28 @@ for (const s of cfg.sections) {
     for (const id of [...ids]) { const p = byId.get(id); if (albumIds.has(id) || hasTag(p, festTags)) ids.delete(id); }
   }
   if (!s.festival_only) for (const id of ids) inNormalSection.add(id);
+  // exclude_photos: single photos left out of this section only (Flickr ids); they stay on the rest of the site
+  for (const id of s.exclude_photos || []) ids.delete(id);
   found.push({ s, ids });
 }
 const excludeTitles = (cfg.exclude_title_keywords || []).map(w => w.toLowerCase());
 const isFestival = p => !hidden.has(p.id) && !hasTag(p, excludeTags) && !titleHit(p.title || '', excludeTitles) && (baseFestival(p) || inNormalSection.has(p.id));
-// photos: single photos picked by hand for one section (Flickr ids). They skip the exclude rules, and only join that section.
-const picked = new Set(cfg.sections.flatMap(s => s.photos || []));
+// exact_tags: every photo with exactly this tag joins the section, even if an exclude rule would hide it
+// (in that case it joins only this section). exclude_photos still wins.
+const exactTagged = s => all.filter(p => tagsOf(p).some(t => (s.exact_tags || []).includes(t)) && !(s.exclude_photos || []).includes(p.id)).map(p => p.id);
+const byExactTag = new Set(cfg.sections.flatMap(exactTagged));
 for (const { s, ids } of found) {
-  const kept = [...new Set([...[...ids].filter(id => isFestival(byId.get(id))), ...(s.photos || []).filter(id => byId.has(id))])];
+  const kept = [...new Set([...[...ids].filter(id => isFestival(byId.get(id))), ...exactTagged(s)])];
   if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
   const idx = sections.length;
   for (const id of kept) if (!sectionOf.has(id)) sectionOf.set(id, idx);
   sections.push({ cfg: s, ids: kept });
 }
 
-const keep = all.filter(p => isFestival(p) || picked.has(p.id));
+const keep = all.filter(p => isFestival(p) || byExactTag.has(p.id));
 const why = { tag: 0, album: 0, section: 0 };
 for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
 console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);
-
-// LIST_TAG: temporary. Saves details of the Parties photos and everything with that tag, encrypted, then stops.
-if (process.env.LIST_TAG) {
-  const { publicEncrypt, randomBytes, createCipheriv } = await import('node:crypto');
-  const tag = process.env.LIST_TAG, keptIds = new Set(keep.map(p => p.id));
-  const now = new Set(sections.find(s => s.cfg.slug === 'parties').ids), pickedIds = new Set(cfg.sections.find(s => s.slug === 'parties').photos);
-  const want = all.filter(p => now.has(p.id) || tagsOf(p).includes(tag)), wantIds = new Set(want.map(p => p.id)), albums = {};
-  for (const set of sets) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: set.id, user_id: USER }, 'photoset')) if (wantIds.has(p.id)) (albums[p.id] ||= []).push([set.id, set.title._content]);
-  const thumbs = {}; let waits = 0;
-  if (process.env.THUMBS) for (const p of want) {
-    for (let t = 0; t < 4 && !thumbs[p.id] && waits < 60; t++) {
-      const r = await fetch(`https://live.staticflickr.com/${p.server}/${p.id}_${p.secret}_${p.tags.includes('purplesneakers') ? 't' : 'm'}.jpg`).catch(() => null);
-      if (r?.ok) thumbs[p.id] = Buffer.from(await r.arrayBuffer()).toString('base64');
-      else { waits++; await new Promise(f => setTimeout(f, (Number(r?.headers.get('retry-after')) || 5 * (t + 1)) * 1000)); }
-    }
-    await new Promise(f => setTimeout(f, 60));
-  }
-  console.log(`Listed ${want.length}, previews ${Object.keys(thumbs).length}, waits ${waits}`);
-  const data = gzipSync(JSON.stringify({ thumbs, photos: want.map(p => ({ id: p.id, taken: p.datetaken, title: p.title, tags: tagsOf(p), desc: p.description?._content || '', updated: p.lastupdate, albums: albums[p.id] || [],
-    server: p.server, secret: p.secret, sections: sections.filter(s => s.ids.includes(p.id)).map(s => s.cfg.slug), kept: keptIds.has(p.id), picked: pickedIds.has(p.id), tagged: tagsOf(p).includes(tag), hidden: hidden.has(p.id) || hasTag(p, excludeTags) })) }));
-  const key = randomBytes(32), iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key, iv), body = Buffer.concat([c.update(data), c.final()]);
-  await writeFile(new URL('party/list.enc', root), Buffer.concat([publicEncrypt({ key: await readFile(new URL('party/public-key.pem', root)), oaepHash: 'sha256' }, key), iv, c.getAuthTag(), body]));
-  process.exit(0);
-}
 
 // REPORT=1: list what the filter leaves out (by album, tag, title words), then stop without building the site
 if (process.env.REPORT) {
