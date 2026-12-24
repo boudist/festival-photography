@@ -38,8 +38,8 @@ const monthName = ym => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 const span = ys => ys.length > 1 ? `${ys[0]}–${ys.at(-1)}` : (ys[0] || '');
 const count = n => `${n.toLocaleString('en-AU')} photograph${n === 1 ? '' : 's'}`;
 const photoUrl = (p, size) => `https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}_${size}.jpg`;
-const GENERAL = new Set(['more-festivals', 'gigs', 'parties-awards', 'portraits', 'crowds']);   // not the name of one festival
-const festivals = index.sections.filter(s => !['gigs', 'parties-awards', 'portraits', 'crowds'].includes(s.slug));
+const GENERAL = new Set(['more-festivals', 'gigs', 'parties', 'portraits', 'crowds']);   // not the name of one festival
+const festivals = index.sections.filter(s => !['gigs', 'parties', 'portraits', 'crowds'].includes(s.slug));
 
 // Flickr squashes tags together ("kingsofleon"). Find how the words are really written from photo titles and captions.
 const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -146,7 +146,7 @@ const whoLinks = photos => list(whoIsIn(photos, 40).map(t => link(`/tag/${t}/`, 
 
 for (const s of index.sections) {
   const photos = await json(`data/sections/${s.slug}.json`);
-  const acts = !['purple-sneakers', 'parties-awards', 'portraits', 'crowds'].includes(s.slug);   // the rest are about bands
+  const acts = !['purple-sneakers', 'parties', 'portraits', 'crowds'].includes(s.slug);   // the rest are about bands
   const about = (GENERAL.has(s.slug) ? `${s.title}, ${span(s.years)}: ${count(s.count)} ${by}.` : `${count(s.count)} of ${s.name} ${by}, ${span(s.years)}.`)
     + (acts ? including(whoIsIn(photos)) : '');
   await page(`/${s.slug}/`, {
