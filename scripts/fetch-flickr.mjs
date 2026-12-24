@@ -180,8 +180,22 @@ if (process.env.LIST_TAG) {
     if (ids.has(p.id)) (albums.get(p.id) || albums.set(p.id, []).get(p.id)).push([set.id, set.title._content]);
   const near = new Map();
   for (const p of all) if (!kept.has(p.id)) for (const t of tagsOf(p)) if (t !== tag && t.includes(tag)) near.set(t, (near.get(t) || 0) + 1);
+  // Small previews, one at a time; if Flickr says slow down, wait before trying again
+  const thumbs = {};
+  let waits = 0;
+  for (const p of out) {
+    for (let t = 0; t < 4 && !thumbs[p.id]; t++) {
+      const r = await fetch(`https://live.staticflickr.com/${p.server}/${p.id}_${p.secret}_n.jpg`).catch(() => null);
+      if (r?.ok) thumbs[p.id] = Buffer.from(await r.arrayBuffer()).toString('base64');
+      else { waits++; await new Promise(f => setTimeout(f, (Number(r?.headers.get('retry-after')) || 5 * (t + 1)) * 1000)); }
+      if (waits > 40) break;
+    }
+    if (waits > 40) break;
+    await new Promise(f => setTimeout(f, 250));
+  }
+  console.log(`Previews: ${Object.keys(thumbs).length} of ${out.length}, waits ${waits}`);
   const data = gzipSync(JSON.stringify({
-    tagged: tagged.length, near: [...near],
+    thumbs, tagged: tagged.length, near: [...near],
     on: tagged.filter(p => kept.has(p.id)).map(p => [p.id, p.datetaken, p.title, sectionOf.has(p.id) ? sections[sectionOf.get(p.id)].cfg.name : '']),
     out: out.map(p => ({ id: p.id, server: p.server, secret: p.secret, taken: p.datetaken, title: p.title, tags: p.tags, desc: p.description?._content || '',
       albums: albums.get(p.id) || [], w: p.width_z, h: p.height_z, url: p.url_z, excluded: hidden.has(p.id) || hasTag(p, excludeTags) })),
