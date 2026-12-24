@@ -25,7 +25,7 @@
     return n;
   }
   // Describes the photo for search engines and screen readers: title, festival, date (same as in build-pages.mjs)
-  const GENERAL = ['more-festivals', 'gigs', 'parties-awards', 'portraits', 'crowds'];
+  const GENERAL = ['more-festivals', 'gigs', 'parties', 'portraits', 'crowds'];
   const altText = p => [p[4], GENERAL.includes(index.sections[p[5]]?.slug) ? '' : sectionName(p), niceDate(p[3])].filter(Boolean).join(', ');
   // Older uploads lack big sizes, so step down until one loads.
   function img(p, sizes, eager) {
@@ -227,7 +227,7 @@
   // Festivals & series: covers
   // Festivals: big covers in a masonry layout, each at its photo's own shape, name and years underneath
   function renderSections() {
-    const list = index.sections.filter(s => !['crowds', 'portraits', 'gigs', 'parties-awards'].includes(s.slug));
+    const list = index.sections.filter(s => !['crowds', 'portraits', 'gigs', 'parties'].includes(s.slug));
     const grid = masonry(w => w >= 1100 ? 3 : w >= 640 ? 2 : 1);
     grid.el.classList.add('fest-wall');
     view.replaceChildren(head('Festivals'), grid.el);
@@ -522,7 +522,7 @@
     closeLb();
     leaveWall();
     const h = here(), slug = index.sections.some(s => s.slug === h) ? h : '';
-    const top = slug ? (GENERAL.includes(slug) && !['more-festivals', 'parties-awards'].includes(slug) ? slug : 'festivals') : /^\d/.test(h) ? 'archive' : h.startsWith('tag/') ? 'tags' : h;
+    const top = slug ? (GENERAL.includes(slug) && slug !== 'more-festivals' ? slug : 'festivals') : /^\d/.test(h) ? 'archive' : h.startsWith('tag/') ? 'tags' : h;
     document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === (top ? `/${top}/` : '/')));
     window.scrollTo(0, 0);
     if (slug) renderSection(slug);

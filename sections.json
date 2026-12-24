@@ -325,10 +325,12 @@
       "skip_earlier_sections": true
     },
     {
-      "slug": "parties-awards",
-      "name": "Parties & Awards",
+      "slug": "parties",
+      "old_slugs": ["parties-awards"],
+      "name": "Parties",
+      "subtitle": "Parties and Awards",
       "page_title": "Music party and awards photos",
-      "newest_first": true,
+      "wall": true,
       "tags": [
         "modularchristmasparty2005",
         "ariaawards2014",
