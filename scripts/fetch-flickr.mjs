@@ -156,15 +156,17 @@ for (const s of cfg.sections) {
 }
 const excludeTitles = (cfg.exclude_title_keywords || []).map(w => w.toLowerCase());
 const isFestival = p => !hidden.has(p.id) && !hasTag(p, excludeTags) && !titleHit(p.title || '', excludeTitles) && (baseFestival(p) || inNormalSection.has(p.id));
+// photos: single photos picked by hand for one section (Flickr ids). They skip the exclude rules, and only join that section.
+const picked = new Set(cfg.sections.flatMap(s => s.photos || []));
 for (const { s, ids } of found) {
-  const kept = [...ids].filter(id => isFestival(byId.get(id)));
+  const kept = [...new Set([...[...ids].filter(id => isFestival(byId.get(id))), ...(s.photos || []).filter(id => byId.has(id))])];
   if (!kept.length) { console.log(`${s.name}: nothing found, skipped`); continue; }
   const idx = sections.length;
   for (const id of kept) if (!sectionOf.has(id)) sectionOf.set(id, idx);
   sections.push({ cfg: s, ids: kept });
 }
 
-const keep = all.filter(isFestival);
+const keep = all.filter(p => isFestival(p) || picked.has(p.id));
 const why = { tag: 0, album: 0, section: 0 };
 for (const p of keep) hasTag(p, includeTags) ? why.tag++ : albumIds.has(p.id) ? why.album++ : why.section++;
 console.log(`Festival photos kept: ${keep.length} of ${all.length} (by tag ${why.tag}, album only ${why.album}, section only ${why.section})`);
