@@ -17,7 +17,7 @@ Tags match **from the start of the word**: `laneway` also catches `laneway2018` 
    - Vivid Live: `vividlive`
    - SXSW: `sxsw` (+ SXSW music albums; anything tagged `sxswinteractive` stays off)
    - Leeds Festival: `leedsfestival` (+ Leeds album)
-   - Crowds: `crowd`, `audience`, `punters`
+   - Crowds: `crowd`, `crowds`, `crowdsurfing`, `audience`, `punters`. Whole tags only, so `crowdedhouse` doesn't count. This section is for candid shots of a crowd: anything also tagged `portrait` is left out, and posed shots, single people and small groups are left out one by one (`exclude_photos` in sections.json). They stay everywhere else on the site.
    - **Portraits** (was People): `backstage`, `portrait`, `splendourstudio`. This one is *festival-only*: a portrait only shows if the photo also passes the filter some other way (e.g. it's tagged `festival` or `laneway`). That keeps wedding and studio portraits off. Live stage shots and crowd scenes that carry one of these tags are left out one by one (`exclude_photos` in sections.json, a list of Flickr photo ids). They stay everywhere else on the site.
 3. **It's in a festival album**: album title contains festival, Laneway, Big Day Out, BDO, Splendour, Homebake, SXSW Music, Great Escape, Good Vibrations, Sound Relief, Crowd, Come Together, All Tomorrow's, Days Like This, Summer Sounds, Live Earth, Sydney Festival, Sydfest, Tropfest or Writers Festival
 

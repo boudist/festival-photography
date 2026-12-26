@@ -136,8 +136,10 @@ const inNormalSection = new Set();
 const found = [];
 for (const s of cfg.sections) {
   const rules = (s.tags || []).map(norm);
+  // whole_tags: match whole tags only, so 'crowd' doesn't pick up 'crowdedhouse'
+  const tagHit = p => s.whole_tags ? tagsOf(p).some(t => rules.includes(t)) : hasTag(p, rules);
   const words = (s.title_keywords || []).map(w => w.toLowerCase());
-  const ids = new Set(all.filter(p => hasTag(p, rules) || (words.length && titleHit(p.title || '', words))).map(p => p.id));
+  const ids = new Set(all.filter(p => tagHit(p) || (words.length && titleHit(p.title || '', words))).map(p => p.id));
   const notWords = (s.exclude_title_keywords || []).map(w => w.toLowerCase());
   for (const a of s.albums || []) for (const p of await pages('flickr.photosets.getPhotos', { photoset_id: a, user_id: USER }, 'photoset')) if (byId.has(p.id)) ids.add(p.id);
   // album_keywords: every album whose title contains one of these words
@@ -155,6 +157,8 @@ for (const s of cfg.sections) {
   if (!s.festival_only) for (const id of ids) inNormalSection.add(id);
   // exclude_photos: single photos left out of this section only (Flickr ids); they stay on the rest of the site
   for (const id of s.exclude_photos || []) ids.delete(id);
+  // skip_tags: photos with one of these tags stay out of this section only
+  if (s.skip_tags) for (const id of [...ids]) if (tagsOf(byId.get(id)).some(t => s.skip_tags.includes(t))) ids.delete(id);
   found.push({ s, ids });
 }
 const excludeTitles = (cfg.exclude_title_keywords || []).map(w => w.toLowerCase());

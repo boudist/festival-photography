@@ -12,10 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node scripts/fetch-flickr.mjs
-        env: { FLICKR_API_KEY: '${{ secrets.FLICKR_API_KEY }}', EXIF_PER_RUN: '1' }
-      - run: npm install --no-save --no-package-lock sharp@0.33 && node review/sheets.mjs
+      - run: bash review/compare.sh
+        env: { FLICKR_API_KEY: '${{ secrets.FLICKR_API_KEY }}', EXIF_PER_RUN: '0' }
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mv out sheets && git add sheets && git commit -qm "Contact sheets for review" && git push
+          git add result && git commit -qm "Before and after lists" && git push
