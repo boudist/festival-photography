@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude/project-thread-s90udg]
     paths: [review/**]
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   sheets:
     runs-on: ubuntu-latest
@@ -15,5 +15,7 @@ jobs:
       - run: node scripts/fetch-flickr.mjs
         env: { FLICKR_API_KEY: '${{ secrets.FLICKR_API_KEY }}', EXIF_PER_RUN: '1' }
       - run: npm install --no-save --no-package-lock sharp@0.33 && node review/sheets.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: sheets, path: out, retention-days: 5 }
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv out sheets && git add sheets && git commit -qm "Contact sheets for review" && git push

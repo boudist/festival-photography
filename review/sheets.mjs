@@ -14,3 +14,4 @@ for (let s=0;s*C*R<list.length;s++) { const comp=[];
   await sharp({create:{width:C*W,height:R*H,channels:3,background:'#222'}}).composite(comp).jpeg({quality:82}).toFile(`out/sheet-${String(s).padStart(2,'0')}.jpg`); }
 await writeFile('out/list.json', JSON.stringify(list.map((p,i)=>({i,id:p[0],date:p[3],title:p[4],sec:p[5],tags:tags[p[0]]||[],ok:!!bufs[i]}))));
 console.log(list.length, 'photos', bufs.filter(Boolean).length, 'downloaded');
+// run 2
