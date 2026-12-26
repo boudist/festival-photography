@@ -7,7 +7,7 @@
   const BATCH = 30;
   const view = document.getElementById('view');
   const cache = {};
-  let index = null, current = [], lbIndex = 0;
+  let index = null, current = [], lbList = [], lbIndex = 0;     // lbList: what the full-screen arrows go through
 
   const getJSON = path => cache[path] ||= (window.__DATA?.[path] ? Promise.resolve(window.__DATA[path]) : fetch('/' + path, path === 'data/index.json' ? { cache: 'no-cache' } : {}).then(r => r.json()));
   const url = (p, size) => `https://live.staticflickr.com/${p[1]}/${p[0]}_${p[2]}${size ? '_' + size : ''}.jpg`;
@@ -115,7 +115,7 @@
     full.forEach((l, g) => l.sort((a, b) => g === DARK ? a[8] - b[8] || a[9] - b[9] : g === LIGHT ? b[9] - a[9] : b[8] - a[8]));
     const kinds = ORDER.filter(g => full[g].length > (everyPhoto ? 0 : FEW));
     const groups = everyPhoto ? shares(kinds, kinds.map(g => full[g].length)) : kinds, left = full.map(l => l.slice());
-    const seed = Math.random() * 1e4 | 0, SIZE = 3.4, recent = [], shoot = p => p[3] + (p[4] || '').replace(/[\s\d#()-]+$/, '');
+    const seed = Math.random() * 1e4 | 0, SIZE = 3.4, recent = [];
     const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed) * 43758.5453; return v - Math.floor(v); };
     // Stepping 1 across and 3 down the list of colours keeps touching patches different
     const groupAt = (i, j) => groups[(((i + j * 3 + seed) % groups.length) + groups.length) % groups.length];
@@ -140,6 +140,9 @@
     };
   }
 
+  // Photos from one shoot share a date and a title, apart from the number at the end
+  const shoot = p => p[3] + (p[4] || '').replace(/[\s\d#()-]+$/, '');
+
   // Repeats each colour by its share of the photos (at most 3 times), spread out: red dark blue dark amber dark ...
   function shares(kinds, sizes) {
     const total = sizes.reduce((a, b) => a + b, 0);
@@ -156,7 +159,7 @@
     // x, y: where the tile sits on the endless wall, which decides its colour
     const tile = (x, y) => {
       const { p, hex } = patches(x / colW, y / colW), i = current.push(p) - 1, h = Math.round((colW - GAP) * (p[6] || 0.667));
-      const n = el('div', { class: 'tile', style: `width:${colW - GAP}px;height:${h}px;background:${hex}`, onclick: () => { if (moved < 6) openLb(i); } }, img(p, p[6] > 1 ? THUMB : SMALL, true), el('div', { class: 'cap' }, caption(p)));
+      const n = el('div', { class: 'tile', style: `width:${colW - GAP}px;height:${h}px;background:${hex}`, onclick: () => { if (moved < 6) { openLb(i); keepToSet(p, everyPhoto && pool); } } }, img(p, p[6] > 1 ? THUMB : SMALL, true), el('div', { class: 'cap' }, caption(p)));
       wall.append(n);
       return { n, h, y };
     };
@@ -464,7 +467,19 @@
   // Lightbox
   const lb = document.getElementById('lightbox');
   const lbFig = lb.querySelector('figure');
-  function openLb(i) { lbIndex = i; showLb(); lb.hidden = false; document.body.style.overflow = 'hidden'; }
+  function openLb(i) { lbList = current; lbIndex = i; showLb(); lb.hidden = false; document.body.style.overflow = 'hidden'; }
+  // Neighbours on a wall have nothing to do with each other, so from there the arrows go through the photo's own set
+  // (or its day, if it is the only one). A section's wall stays within that section. The set of a homepage photo comes from
+  // its year's list, which takes a moment to load the first time.
+  async function keepToSet(p, pool) {
+    const all = pool || await getJSON(`data/years/${p[3].slice(0, 4)}.json`).catch(() => []);
+    if (lb.hidden || lbList[lbIndex] !== p) return;         // closed or moved on while loading
+    const set = [q => shoot(q) === shoot(p), q => q[3] === p[3]].map(same => all.filter(same)).find(l => l.length > 1);
+    const at = set ? set.findIndex(q => q[0] === p[0]) : -1;
+    if (at < 0) return;
+    lbList = set; lbIndex = at; showCount();
+  }
+  const showCount = () => { const n = lbFig.querySelector('.count'); if (n && lbList !== current) n.textContent = `${lbIndex + 1} of ${lbList.length}`; };
   function closeLb() { lb.hidden = true; document.body.style.overflow = ''; }
   // Camera details load per year, only when someone opens the full-screen view
   const exifLine = async p => {
@@ -473,7 +488,7 @@
     return [camera, lens, focal, f && (f.startsWith('f/') ? f : `f/${f}`), shutter && `${(shutter.match(/\((1\/[\d.]+)\)/) || [, shutter.replace(/\s*sec.*$/, '')])[1]}s`, iso && `ISO ${iso}`].filter(Boolean).join('  ·  ');
   };
   function showLb() {
-    const p = current[lbIndex];
+    const p = lbList[lbIndex];
     const sec = sectionName(p);
     const meta = el('div', { class: 'meta' });
     const capt = el('div', { class: 'caption' });
@@ -485,14 +500,15 @@
         sec ? el('a', { href: `/${index.sections[p[5]].slug}/` }, sec) : '', sec ? '  ·  ' : '',
         el('a', { href: monthPath(p[3]) }, niceDate(p[3])), '  ·  ',
         el('a', { href: flickrLink(p), target: '_blank', rel: 'noopener' }, 'View on Flickr')),
-      meta, tagRow));
-    exifLine(p).then(t => { if (current[lbIndex] === p) meta.textContent = t; });
-    getJSON(`data/captions/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => { if (current[lbIndex] === p) capt.textContent = all[p[0]] || ''; });
+      meta, tagRow, el('div', { class: 'count' })));
+    showCount();
+    exifLine(p).then(t => { if (lbList[lbIndex] === p) meta.textContent = t; });
+    getJSON(`data/captions/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => { if (lbList[lbIndex] === p) capt.textContent = all[p[0]] || ''; });
     getJSON(`data/tags/${p[3].slice(0, 4)}.json`).catch(() => ({})).then(all => {
-      if (current[lbIndex] === p) tagRow.replaceChildren(...(all[p[0]] || []).map(t => el('a', { href: `/tag/${t}/` }, t)));
+      if (lbList[lbIndex] === p) tagRow.replaceChildren(...(all[p[0]] || []).map(t => el('a', { href: `/tag/${t}/` }, t)));
     });
   }
-  const step = d => { lbIndex = (lbIndex + d + current.length) % current.length; showLb(); };
+  const step = d => { lbIndex = (lbIndex + d + lbList.length) % lbList.length; showLb(); };
   lb.querySelector('.lb-close').addEventListener('click', closeLb);
   lb.querySelector('.lb-prev').addEventListener('click', () => step(-1));
   lb.querySelector('.lb-next').addEventListener('click', () => step(1));
